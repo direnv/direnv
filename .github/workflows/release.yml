@@ -17,7 +17,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v6
       - name: Install Nix
-        uses: cachix/install-nix-action@v31
+        uses: cachix/install-nix-action@v32
       - name: Setup Nix Cache
         uses: DeterminateSystems/magic-nix-cache-action@main
       - name: Build and Upload Release
