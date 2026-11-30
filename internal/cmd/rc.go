@@ -308,12 +308,23 @@ func (rc *RC) Load(previousEnv Env) (newEnv Env, err error) {
 	}
 	_ = stdout.Close()
 
-	if err = cmd.Wait(); err == nil && buf.Len() > 0 {
-		var newEnv2 Env
-		newEnv2, err = LoadEnvJSON(buf.Bytes())
-		if err == nil {
-			newEnv = newEnv2
+	if err = cmd.Wait(); buf.Len() == 0 {
+		return
+	}
+	dumpedEnv, dumpErr := LoadEnvJSON(buf.Bytes())
+	if err == nil {
+		if err = dumpErr; err == nil {
+			newEnv = dumpedEnv
 		}
+		return
+	}
+
+	// Changes to watched files can let a failed .envrc recover. Keep only
+	// watch metadata from the failed evaluation and leave its exports unapplied.
+	watchString := dumpedEnv[DIRENV_WATCHES]
+	watches := NewFileTimes()
+	if dumpErr == nil && watchString != "" && watches.Unmarshal(watchString) == nil && len(*watches.list) > 0 {
+		newEnv[DIRENV_WATCHES] = watchString
 	}
 
 	return
