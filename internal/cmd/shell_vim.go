@@ -47,11 +47,30 @@ func (sh vim) escapeKey(str string) string {
 	return sh.escapeValue(str)
 }
 
-// TODO: Make sure this escaping is valid
+// escapeValue returns a Vim script expression for str.
+//
+// Vim does not interpret backslash sequences in single-quoted strings and a
+// string literal cannot span lines, so line breaks are spliced in from
+// double-quoted "\n" and "\r" literals.
 func (sh vim) escapeValue(str string) string {
-	replacer := strings.NewReplacer(
-		"\n", "\\n",
-		"'", "''",
-	)
-	return "'" + replacer.Replace(str) + "'"
+	var out strings.Builder
+	start := 0
+	for i := 0; i < len(str); i++ {
+		if str[i] != '\n' && str[i] != '\r' {
+			continue
+		}
+		out.WriteString(sh.quote(str[start:i]))
+		if str[i] == '\n' {
+			out.WriteString(` . "\n" . `)
+		} else {
+			out.WriteString(` . "\r" . `)
+		}
+		start = i + 1
+	}
+	out.WriteString(sh.quote(str[start:]))
+	return out.String()
+}
+
+func (sh vim) quote(str string) string {
+	return "'" + strings.ReplaceAll(str, "'", "''") + "'"
 }
