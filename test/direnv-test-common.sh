@@ -259,7 +259,7 @@ test_start "utf-8"
   test_eq "${UTFSTUFF}" "♀♂"
 test_stop
 
-test_start "failure"
+test_start "failure" isolated
   # Test that DIRENV_DIFF and DIRENV_WATCHES are set even after a failure.
   #
   # This is needed so that direnv doesn't go into a loop when the loading
@@ -276,6 +276,14 @@ test_start "failure"
 
   test_neq "${DIRENV_DIFF:-}" ""
   test_neq "${DIRENV_WATCHES:-}" ""
+  test_eq "${FAILED_ENVRC_EXPORT:-}" ""
+
+  unchanged=$(direnv export "$TARGET_SHELL")
+  test_eq "$unchanged" ""
+
+  touch recovery
+  direnv_eval
+  test_eq "${FAILED_ENVRC_EXPORT:-}" "recovered"
 test_stop
 
 echo "## Testing unloading message ##"
