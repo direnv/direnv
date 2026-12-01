@@ -42,16 +42,20 @@ func (sh vim) unset(key string) string {
 	return "call setenv(" + sh.escapeKey(key) + ",v:null)\n"
 }
 
-// TODO: support keys with special chars or fail
 func (sh vim) escapeKey(str string) string {
 	return sh.escapeValue(str)
 }
 
-// TODO: Make sure this escaping is valid
+// Vim script single-quoted strings do not interpret escapes, so a newline
+// emitted as the \n sequence arrives as the literal characters \ and n (and
+// a real newline inside single quotes is a parse error). Double-quoted
+// strings do: "\n" is a NUL in the Vim string, which setenv() exports as a
+// real LF, and \" becomes a quote. See direnv/direnv#1676.
 func (sh vim) escapeValue(str string) string {
 	replacer := strings.NewReplacer(
-		"\n", "\\n",
-		"'", "''",
+		`\`, `\\`,
+		`"`, `\"`,
+		"\n", `\n`,
 	)
-	return "'" + replacer.Replace(str) + "'"
+	return `"` + replacer.Replace(str) + `"`
 }
