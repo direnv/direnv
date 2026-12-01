@@ -57,12 +57,17 @@ func sanitizeValue(value string) string {
 	sanitizedValue := value
 
 	if containSpecialChar {
-		// Since the value contains special characters it needs to be quoted
-
-		valueWithoutEncapsulation, encapsulatedBySingleQuotes := cutEncapsulated(value, `'`)
+		// Since the value contains special characters it needs to be quoted.
+		// The EnvironmentFile parser does not honor escapes inside single
+		// quotes (neither \' nor doubled ''), so a value that looks already
+		// wrapped in single quotes is emitted inside double quotes instead,
+		// where \" is honored and the single quotes stay literal. The value
+		// is emitted in full so its own enclosing quotes stay part of it.
+		// See direnv/direnv#1677.
+		_, encapsulatedBySingleQuotes := cutEncapsulated(value, `'`)
 
 		if encapsulatedBySingleQuotes {
-			sanitizedValue = `'` + strings.ReplaceAll(valueWithoutEncapsulation, `'`, `\'`) + `'`
+			sanitizedValue = `"` + strings.ReplaceAll(value, `"`, `\"`) + `"`
 		} else {
 			valueWithoutEncapsulation, encapsulatedByDoubleQuotes := cutEncapsulated(value, `"`)
 			logDebug("encapsulated by double quotes : %v", encapsulatedByDoubleQuotes)

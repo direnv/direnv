@@ -46,7 +46,7 @@ func TestExport_ok(t *testing.T) {
 
 	expectedOutputMap := map[string]string{
 		"Key":  " just a Value",
-		"Ex1":  "'single quotes \\' works like that'",
+		"Ex1":  "\"'single quotes ' works like that'\"",
 		"Ex2":  "\"however, you can't use quotes inline\"",
 		"Ex3":  "\"double quotes \\\" are doing the \\\"same\\\" way\"",
 		"Ex4":  `"quotes allows escapes: \n \x"`,
@@ -56,7 +56,7 @@ func TestExport_ok(t *testing.T) {
 		"Ex8":  "\"\\x all the rest\"",
 		"Ex9":  "\"in naked values backslash \\allows splitting values\"",
 		"Ex10": `"quotes\nallow multi lines"`,
-		"Ex11": `'with single quotes around it and \'\' single quotes in it \'\''`,
+		"Ex11": "\"'with single quotes around it and '' single quotes in it '''\"",
 		"Ex12": `"with quotes around it and quotes \"\" in \"\" it"`,
 	}
 	for key, expectedValue := range expectedOutputMap {
