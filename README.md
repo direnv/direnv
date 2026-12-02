@@ -46,6 +46,11 @@ used to build solutions similar to rbenv, pyenv and phpenv.
 
 Now restart your shell.
 
+### Release notes
+
+If you're upgrading, see the [latest release notes](https://github.com/direnv/direnv/releases/latest)
+or browse the [changelog](CHANGELOG.md) for changes across versions.
+
 ### Quick demo
 
 To follow along in your shell once direnv is installed.
