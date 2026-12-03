@@ -392,14 +392,13 @@ test_stop
 # Make sure that the direnv process is not kept alive by process forks spawned
 # by .envrc
 test_start "process-fork"
-  direnv_eval &
-  DIRENV_PID=$!
-  sleep 1
-  if kill -0 "$DIRENV_PID" 2>/dev/null; then
-    kill -9 "$DIRENV_PID"
-    false
+  # The .envrc forks a long sleep, which direnv export must not wait for
+  direnv_eval
+  if ! kill -0 "${FORK_PID:?}" 2>/dev/null; then
+    echo "FAILED: direnv export waited for the process that the .envrc forked"
+    exit 1
   fi
-  unset DIRENV_PID
+  kill "$FORK_PID"
 test_stop
 
 test_start "big-var"
