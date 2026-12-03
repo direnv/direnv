@@ -331,6 +331,84 @@ load_dotenv = true" > "${XDG_CONFIG_HOME}/direnv/direnv.toml"
   test_eq "${HELLO}" "world"
 test_stop
 
+test_start "async"
+  async_eval() {
+    eval "$(direnv export "$TARGET_SHELL" --async=$$)"
+  }
+  export XDG_CACHE_HOME=$(mktemp -d)
+  echo "[global]
+async = true
+async_timeout = \"0s\"" > "${XDG_CONFIG_HOME}/direnv/direnv.toml"
+
+  echo "A zero async_timeout loads in the background"
+  async_eval
+  test_neq "${DIRENV_LOADING:-}" ""
+  test_eq "${ASYNC:-}" ""
+
+  echo "Prompts during the load change nothing"
+  async_eval
+  test_neq "${DIRENV_LOADING:-}" ""
+  test_eq "${ASYNC:-}" ""
+
+  echo "A shell that inherits the load leaves it to the shell that owns it"
+  (
+    cd /
+    eval "$(direnv export "$TARGET_SHELL" --async=inheritor)"
+    test_eq "${DIRENV_LOADING:-}" ""
+  )
+  test_neq "$(ls "${XDG_CACHE_HOME}/direnv/async")" ""
+
+  echo "An export without --async loads in the foreground"
+  (
+    direnv_eval
+    test_eq "${ASYNC:-}" "1"
+    test_eq "${DIRENV_LOADING:-}" ""
+  )
+
+  echo "A shell that inherits the load applies it too"
+  direnv async-wait
+  (
+    eval "$(direnv export "$TARGET_SHELL" --async=inheritor)"
+    test_eq "${DIRENV_LOADING:-}" ""
+    test_eq "${ASYNC:-}" "1"
+  )
+  test_neq "$(ls "${XDG_CACHE_HOME}/direnv/async")" ""
+
+  echo "The first prompt after the load applies it"
+  async_eval
+  test_eq "${DIRENV_LOADING:-}" ""
+  test_eq "${ASYNC:-}" "1"
+  test_neq "${DIRENV_DIFF:-}" ""
+  test_eq "$(ls "${XDG_CACHE_HOME}/direnv/async")" ""
+
+  echo "A reload keeps the environment until it finishes"
+  sleep 1
+  touch .envrc
+  async_eval
+  test_neq "${DIRENV_LOADING:-}" ""
+  test_eq "${ASYNC:-}" "1"
+
+  echo "Leaving the directory cancels the load and unloads"
+  cd /
+  async_eval
+  test_eq "${DIRENV_LOADING:-}" ""
+  test_eq "${ASYNC:-}" ""
+  test_eq "$(ls "${XDG_CACHE_HOME}/direnv/async")" ""
+
+  echo "A load that finishes within async_timeout is applied at once"
+  echo "[global]
+async = true
+async_timeout = \"30s\"" > "${XDG_CONFIG_HOME}/direnv/direnv.toml"
+  cd "$TEST_DIR/scenarios/async"
+  async_eval
+  test_eq "${DIRENV_LOADING:-}" ""
+  test_eq "${ASYNC:-}" "1"
+
+  rm -r "$XDG_CACHE_HOME"
+  unset XDG_CACHE_HOME
+  unset -f async_eval
+test_stop
+
 test_start "skip-env"
   direnv_eval
   test -z "${SKIPPED}"

@@ -70,6 +70,51 @@ Valid time units are "ns", "us" (or "µs"), "ms", "s", "m", "h".
 This feature is disabled if the duration is lower or equal to zero.
 Will be overwritten if the environment variable \fBDIRENV_WARN_TIMEOUT\fR is set to any of the above values.
 
+.SS \fBasync\fR
+If set to \fBtrue\fR, an \fB\&.envrc\fR or \fB\&.env\fR that takes longer than
+\fBasync_timeout\fR to load finishes loading in the background, and the shell
+gets its prompt back at once.  Commands such as \fBls\fR and \fBcd\fR keep working
+while a slow \fB\&.envrc\fR, for example one with \fBuse flake\fR, evaluates.  Defaults
+to \fBfalse\fR\&.
+
+.PP
+This only affects the bash, zsh and fish hooks, so restart the shell after
+upgrading direnv.  Other hooks and other callers of \fBdirenv export\fR, such as
+editor plugins, always load in the foreground.  It is not available on
+Windows.
+
+.PP
+While a load runs, direnv sets \fBDIRENV_LOADING\fR, and the hook puts the value
+of the shell variable \fBDIRENV_LOADING_PROMPT\fR, \fB(direnv: loading)\fR by
+default, in front of the prompt.  The text becomes part of PS1 in bash and
+zsh, so it may use their prompt escapes.  Set \fBDIRENV_LOADING_PROMPT\fR to an
+empty string to keep the prompt unchanged, for example when a prompt theme
+checks \fBDIRENV_LOADING\fR itself.
+
+.PP
+The variables of the \fB\&.envrc\fR are only available once the load has finished.
+Entering a directory unloads the previous \fB\&.envrc\fR at once, while an \fB\&.envrc\fR
+that reloads keeps its variables until the new ones are ready.  zsh and fish
+apply the result and redraw the prompt as soon as the load finishes; bash
+applies it at the next prompt.  The messages of the load, such as
+\fBdirenv: export +FOO\fR, appear at that point.
+
+.PP
+Leaving the directory, or changing, allowing or denying the \fB\&.envrc\fR, cancels
+a load that has not finished.  Pressing CTRL-C while direnv waits for
+\fBasync_timeout\fR moves the load to the background right away.
+
+.PP
+A load in the background has no terminal, and its stdin is \fB/dev/null\fR, so it
+cannot ask for input.
+
+.SS \fBasync_timeout\fR
+How long \fBdirenv export\fR waits for a load before it continues in the
+background, when \fBasync\fR is \fBtrue\fR\&.  A load that finishes within this time is
+applied right away, as without \fBasync\fR\&.  Defaults to "500ms".  With "0s",
+every load runs in the background.  It takes a duration string like
+\fBwarn_timeout\fR\&.
+
 .SS \fBhide_env_diff\fR
 Set to \fBtrue\fR to hide the diff of the environment variables when loading the
 \fB\&.envrc\fR\&. Defaults to \fBfalse\fR\&.

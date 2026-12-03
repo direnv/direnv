@@ -32,6 +32,8 @@ type Config struct {
 	LogFilter       *regexp.Regexp
 	LogColor        bool
 	WarnTimeout     time.Duration
+	Async           bool
+	AsyncTimeout    time.Duration
 	WhitelistPrefix []string
 	WhitelistExact  map[string]bool
 }
@@ -59,6 +61,8 @@ type tomlGlobal struct {
 	SkipDotenv   bool          `toml:"skip_dotenv"` // deprecated, use load_dotenv
 	LoadDotenv   bool          `toml:"load_dotenv"`
 	WarnTimeout  *tomlDuration `toml:"warn_timeout"`
+	Async        bool          `toml:"async"`
+	AsyncTimeout *tomlDuration `toml:"async_timeout"`
 	HideEnvDiff  bool          `toml:"hide_env_diff"`
 	LogFormat    string        `toml:"log_format"`
 	LogFilter    string        `toml:"log_filter"`
@@ -122,6 +126,9 @@ func LoadConfig(env Env) (config *Config, err error) {
 
 	// Default Warn Timeout
 	config.WarnTimeout = 5 * time.Second
+
+	// Default time to wait before a load continues in the background
+	config.AsyncTimeout = 500 * time.Millisecond
 
 	if logFmt, ok := env[DIRENV_LOG_FORMAT]; ok {
 		config.LogFormat = logFmt
@@ -203,6 +210,10 @@ func LoadConfig(env Env) (config *Config, err error) {
 		config.StrictEnv = tomlConf.StrictEnv
 		if tomlConf.WarnTimeout != nil {
 			config.WarnTimeout = tomlConf.WarnTimeout.Duration
+		}
+		config.Async = tomlConf.Async
+		if tomlConf.AsyncTimeout != nil {
+			config.AsyncTimeout = tomlConf.AsyncTimeout.Duration
 		}
 	}
 
