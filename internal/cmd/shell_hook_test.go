@@ -111,3 +111,48 @@ done
 		})
 	}
 }
+
+func TestBashHookInstallsOnce(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("requires a unix shell script")
+	}
+	bashPath, err := exec.LookPath("bash")
+	if err != nil {
+		t.Skip("bash is not installed")
+	}
+	hook, err := Bash.Hook()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rendered bytes.Buffer
+	if err := template.Must(template.New("hook").Parse(hook)).Execute(&rendered, HookContext{SelfPath: "direnv"}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Each setup evaluates the hook twice, as when .bashrc is sourced again
+	cases := []struct {
+		name  string
+		setup string
+		want  string
+	}{
+		{"unset", "unset PROMPT_COMMAND", "<_direnv_hook>"},
+		{"string", "PROMPT_COMMAND='history -a'", "<_direnv_hook;history -a>"},
+		{"array", "PROMPT_COMMAND=('history -a' 'echo hi')", "<_direnv_hook><history -a><echo hi>"},
+		{"after a space", "PROMPT_COMMAND='history -a; _direnv_hook'", "<history -a; _direnv_hook>"},
+		{"after a newline", "PROMPT_COMMAND=$'history -a\\n_direnv_hook'", "<history -a\n_direnv_hook>"},
+		{"longer name", "PROMPT_COMMAND=my_direnv_hook", "<_direnv_hook;my_direnv_hook>"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			script := tc.setup + "\n" + rendered.String() + "\n" + rendered.String() +
+				"\nprintf '<%s>' \"${PROMPT_COMMAND[@]}\""
+			out, err := exec.Command(bashPath, "--noprofile", "--norc", "-c", script).CombinedOutput()
+			if err != nil {
+				t.Fatalf("%v: %s", err, out)
+			}
+			if string(out) != tc.want {
+				t.Errorf("PROMPT_COMMAND = %q; want %q", out, tc.want)
+			}
+		})
+	}
+}
