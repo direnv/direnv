@@ -10,15 +10,42 @@ type bash struct{}
 // Bash shell instance
 var Bash Shell = bash{}
 
+// While an .envrc loads in the background, _direnv_loading_prompt puts
+// DIRENV_LOADING_PROMPT in front of PS1 and takes it away again afterwards.
+// It removes the prefix wherever it is, since a command such as the activate
+// script of a Python virtual environment may have put text in front of it.
+//
+// Without a SIGINT trap, Ctrl-C while direnv waits for async_timeout makes
+// bash abandon PROMPT_COMMAND and run it again, which throws away the
+// background load that direnv has just started and starts another one.  Bash
+// 3.2 does the same with a trap that runs a command such as echo.  A trap that
+// does nothing lets the hook go on with what direnv prints, so the hook puts
+// one in place of any other trap while direnv runs.  A SIGINT that the shell
+// ignores stays ignored, which direnv inherits.
 const bashHook = `
 _direnv_hook() {
   local previous_exit_status=$?;
   local previous_sigint_trap="$(trap -p SIGINT)";
-  vars="$({{.BashSelfPath}} export bash)";
+  if [[ $previous_sigint_trap != "trap -- '' SIGINT" ]]; then
+    trap -- : SIGINT;
+  fi;
+  vars="$({{.BashSelfPath}} export bash --async=$$)";
   trap -- '' SIGINT;
   eval "$vars";
   eval "${previous_sigint_trap:-trap - SIGINT}";
+  _direnv_loading_prompt;
   return $previous_exit_status;
+};
+_direnv_loading_prompt() {
+  local prefix=${DIRENV_LOADING_PROMPT-'(direnv: loading) '} ps1=${PS1-};
+  if [[ -n ${_direnv_prompt_prefix-} ]]; then
+    PS1=${ps1/"$_direnv_prompt_prefix"/};
+    _direnv_prompt_prefix=;
+  fi;
+  if [[ -n ${DIRENV_LOADING-} && -n $prefix ]]; then
+    PS1=$prefix${PS1-};
+    _direnv_prompt_prefix=$prefix;
+  fi;
 };
 if [[ ${BLE_VERSION-} ]] && (( _ble_version >= 400 )); then
   blehook PRECMD!="_direnv_hook"
