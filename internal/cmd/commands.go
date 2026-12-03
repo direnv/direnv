@@ -47,6 +47,8 @@ func init() {
 	CmdList = []*Cmd{
 		CmdAllow,
 		CmdApplyDump,
+		CmdAsyncLoad,
+		CmdAsyncWait,
 		CmdShowDump,
 		CmdCheckRequired,
 		CmdDeny,

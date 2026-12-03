@@ -174,6 +174,27 @@ begin
 end
 test_stop
 
+test_start async
+begin
+    set -lx DIRENV_CONFIG (mktemp -d)
+    set -lx XDG_CACHE_HOME (mktemp -d)
+    printf '[global]\nasync = true\nasync_timeout = "0s"\n' >$DIRENV_CONFIG/direnv.toml
+
+    echo "A zero async_timeout loads in the background"
+    direnv export fish --async | source
+    set -q DIRENV_LOADING || exit 1
+    set -q ASYNC && exit 1
+
+    echo "The first prompt after the load applies it"
+    direnv async-wait
+    direnv export fish --async | source
+    set -q DIRENV_LOADING && exit 1
+    test_eq "$ASYNC" 1
+
+    rm -r $DIRENV_CONFIG $XDG_CACHE_HOME
+end
+test_stop
+
 test_start in-envrc
 begin
     direnv_eval

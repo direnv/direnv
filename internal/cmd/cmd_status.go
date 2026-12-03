@@ -54,6 +54,8 @@ var CmdStatus = &Cmd{
 			fmt.Println("bash_path", config.BashPath)
 			fmt.Println("disable_stdin", config.DisableStdin)
 			fmt.Println("warn_timeout", config.WarnTimeout)
+			fmt.Println("async", config.Async)
+			fmt.Println("async_timeout", config.AsyncTimeout)
 			fmt.Println("whitelist.prefix", config.WhitelistPrefix)
 			fmt.Println("whitelist.exact", config.WhitelistExact)
 
