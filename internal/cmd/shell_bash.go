@@ -10,6 +10,10 @@ type bash struct{}
 // Bash shell instance
 var Bash Shell = bash{}
 
+// The hook counts as installed when PROMPT_COMMAND already runs _direnv_hook
+// as a command of its own.  ${PROMPT_COMMAND[*]} joins the elements of an
+// array with spaces, so a space, a tab or a newline delimits the command as
+// well as a semicolon does.
 const bashHook = `
 _direnv_hook() {
   local previous_exit_status=$?;
@@ -22,7 +26,7 @@ _direnv_hook() {
 };
 if [[ ${BLE_VERSION-} ]] && (( _ble_version >= 400 )); then
   blehook PRECMD!="_direnv_hook"
-elif [[ ";${PROMPT_COMMAND[*]:-};" != *";_direnv_hook;"* ]]; then
+elif [[ ";${PROMPT_COMMAND[*]:-};" != *[$'; \t\n']_direnv_hook[$'; \t\n']* ]]; then
   if [[ "$(declare -p PROMPT_COMMAND 2>&1)" == "declare -a"* ]]; then
     PROMPT_COMMAND=(_direnv_hook "${PROMPT_COMMAND[@]}")
   else
