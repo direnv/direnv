@@ -115,3 +115,22 @@ Add the following line to your `~/.murex_profile` file:
 ```sh
 direnv hook murex -> source
 ```
+
+## Loading in the background
+
+With the bash, zsh and fish hooks, a slow `.envrc`, such as one with
+`use flake`, can finish loading in the background while the shell stays
+usable.  Enable it in `~/.config/direnv/direnv.toml`:
+
+```toml
+[global]
+async = true
+async_timeout = "500ms" # wait this long before loading in the background
+```
+
+While the `.envrc` loads, the prompt starts with `(direnv: loading) `.  Set
+the shell variable `DIRENV_LOADING_PROMPT` to change that text, or to an
+empty string to leave the prompt alone; prompt themes can check whether
+`DIRENV_LOADING` is set instead.  zsh and fish apply the environment and
+redraw the prompt as soon as the load finishes, and bash does so at the next
+prompt.  See direnv.toml(1) for the details.

@@ -135,8 +135,8 @@ Opens PATH_TO_RC or the current .envrc or .env into an $EDITOR and allow the fil
 Executes a command after loading the first .envrc or .env found in DIR.
 
 .TP
-\fBdirenv export SHELL\fR
-Loads an .envrc or .env and prints the diff in terms of exports. Supported shells: bash, zsh, fish, tcsh, elvish, pwsh, murex, json, vim, gha (GitHub Actions), gzenv, systemd.
+\fBdirenv export SHELL [--async]\fR
+Loads an .envrc or .env and prints the diff in terms of exports. Supported shells: bash, zsh, fish, tcsh, elvish, pwsh, murex, json, vim, gha (GitHub Actions), gzenv, systemd. The bash, zsh and fish hooks pass \fB--async\fR, which lets a slow load finish in the background when \fBasync\fR is enabled in direnv.toml(1).
 
 .TP
 \fBdirenv fetchurl <url> [<integrity-hash>]\fR

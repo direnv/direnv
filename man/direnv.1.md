@@ -147,8 +147,8 @@ COMMANDS
 `direnv exec DIR COMMAND [...ARGS]`
 : Executes a command after loading the first .envrc or .env found in DIR.
 
-`direnv export SHELL`
-: Loads an .envrc or .env and prints the diff in terms of exports. Supported shells: bash, zsh, fish, tcsh, elvish, pwsh, murex, json, vim, gha (GitHub Actions), gzenv, systemd.
+`direnv export SHELL [--async]`
+: Loads an .envrc or .env and prints the diff in terms of exports. Supported shells: bash, zsh, fish, tcsh, elvish, pwsh, murex, json, vim, gha (GitHub Actions), gzenv, systemd. The bash, zsh and fish hooks pass `--async`, which lets a slow load finish in the background when `async` is enabled in direnv.toml(1).
 
 `direnv fetchurl <url> [<integrity-hash>]`
 : Fetches a given URL into direnv's CAS.

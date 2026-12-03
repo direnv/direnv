@@ -65,6 +65,48 @@ Valid time units are "ns", "us" (or "µs"), "ms", "s", "m", "h".
 This feature is disabled if the duration is lower or equal to zero.
 Will be overwritten if the environment variable `DIRENV_WARN_TIMEOUT` is set to any of the above values.
 
+### `async`
+
+If set to `true`, an `.envrc` or `.env` that takes longer than
+`async_timeout` to load finishes loading in the background, and the shell
+gets its prompt back at once.  Commands such as `ls` and `cd` keep working
+while a slow `.envrc`, for example one with `use flake`, evaluates.  Defaults
+to `false`.
+
+This only affects the bash, zsh and fish hooks, so restart the shell after
+upgrading direnv.  Other hooks and other callers of `direnv export`, such as
+editor plugins, always load in the foreground.  It is not available on
+Windows.
+
+While a load runs, direnv sets `DIRENV_LOADING`, and the hook puts the value
+of the shell variable `DIRENV_LOADING_PROMPT`, `(direnv: loading) ` by
+default, in front of the prompt.  The text becomes part of PS1 in bash and
+zsh, so it may use their prompt escapes.  Set `DIRENV_LOADING_PROMPT` to an
+empty string to keep the prompt unchanged, for example when a prompt theme
+checks `DIRENV_LOADING` itself.
+
+The variables of the `.envrc` are only available once the load has finished.
+Entering a directory unloads the previous `.envrc` at once, while an `.envrc`
+that reloads keeps its variables until the new ones are ready.  zsh and fish
+apply the result and redraw the prompt as soon as the load finishes; bash
+applies it at the next prompt.  The messages of the load, such as
+`direnv: export +FOO`, appear at that point.
+
+Leaving the directory, or changing, allowing or denying the `.envrc`, cancels
+a load that has not finished.  Pressing CTRL-C while direnv waits for
+`async_timeout` moves the load to the background right away.
+
+A load in the background has no terminal, and its stdin is `/dev/null`, so it
+cannot ask for input.
+
+### `async_timeout`
+
+How long `direnv export` waits for a load before it continues in the
+background, when `async` is `true`.  A load that finishes within this time is
+applied right away, as without `async`.  Defaults to "500ms".  With "0s",
+every load runs in the background.  It takes a duration string like
+`warn_timeout`.
+
 ### `hide_env_diff`
 
 Set to `true` to hide the diff of the environment variables when loading the
