@@ -172,6 +172,32 @@ test_name expand_path
   assert_eq "$ret" "$tmpdir/bar"
 )
 
+test_name MANPATH_add
+(
+  load_stdlib
+  unset MANPATH
+
+  manpath() { printf '%s\n' /system/man:/usr/local/man; }
+  man() { printf '%s\n' 'What manual page do you want?'; return 1; }
+
+  MANPATH_add /project/man
+  assert_eq "$MANPATH" /project/man:/system/man:/usr/local/man
+
+  unset MANPATH
+  manpath() { return 1; }
+  man() {
+    assert_eq "$*" -w || return
+    printf '%s\n' /fallback/man
+  }
+
+  MANPATH_add /project/man
+  assert_eq "$MANPATH" /project/man:/fallback/man
+
+  MANPATH=/custom/man
+  MANPATH_add /project/man
+  assert_eq "$MANPATH" /project/man:/custom/man
+)
+
 test_name semver_search
 (
   load_stdlib

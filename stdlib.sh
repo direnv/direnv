@@ -646,10 +646,16 @@ path_add() {
 #
 # If MANPATH is not empty, man will only look in MANPATH.
 # So if we set MANPATH=$path, man will only look in $path.
-# Instead, prepend to `man -w` (which outputs man's default paths).
+# If unset or empty, start from the system search path.
 #
 MANPATH_add() {
-  local old_paths="${MANPATH:-$(man -w)}"
+  local old_paths="${MANPATH:-}"
+  if [[ -z "$old_paths" ]]; then
+    # FreeBSD's man -w requires a page name, while OpenBSD has no manpath.
+    if ! has manpath || ! old_paths=$(manpath); then
+      old_paths=$(man -w) || old_paths=
+    fi
+  fi
   local dir
   dir=$(expand_path "$1")
   export "MANPATH=$dir:$old_paths"
