@@ -147,8 +147,9 @@ COMMANDS
 `direnv exec DIR COMMAND [...ARGS]`
 : Executes a command after loading the first .envrc or .env found in DIR.
 
-`direnv export SHELL`
+`direnv export SHELL [--force]`
 : Loads an .envrc or .env and prints the diff in terms of exports. Supported shells: bash, zsh, fish, tcsh, elvish, pwsh, murex, json, vim, gha (GitHub Actions), gzenv, systemd.
+  Use --force to reload an allowed file even when it has not changed.
 
 `direnv fetchurl <url> [<integrity-hash>]`
 : Fetches a given URL into direnv's CAS.

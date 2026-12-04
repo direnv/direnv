@@ -30,7 +30,7 @@ has() {
 }
 
 direnv_eval() {
-  eval "$(direnv export "$TARGET_SHELL")"
+  eval "$(direnv export "$TARGET_SHELL" "$@")"
 }
 
 test_start() {
@@ -99,6 +99,13 @@ test_start base
   echo "Reloading (should be no-op)"
   direnv_eval
   test_eq "$WATCHES" "$DIRENV_WATCHES"
+
+  echo "Restoring an exported value after a child shell overrides it"
+  export HELLO=overridden
+  direnv_eval
+  test_eq "$HELLO" "overridden"
+  direnv_eval --force
+  test_eq "$HELLO" "world"
 
   sleep 1
 

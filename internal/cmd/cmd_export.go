@@ -17,12 +17,13 @@ func supportedShellFormattedString() string {
 	return res
 }
 
-// CmdExport is `direnv export $0`
+// CmdExport is `direnv export SHELL [--force]`
 var CmdExport = &Cmd{
 	Name: "export",
 	Desc: `Loads an .envrc or .env and prints the diff in terms of exports.
-  Supported SHELL values are: ` + supportedShellFormattedString(),
-	Args:    []string{"SHELL"},
+  Supported SHELL values are: ` + supportedShellFormattedString() + `.
+  Use --force to reload an allowed file even when it has not changed.`,
+	Args:    []string{"SHELL", "[--force]"},
 	Private: false,
 	Action:  cmdWithWarnTimeout(actionWithConfig(exportCommand)),
 }
@@ -43,6 +44,7 @@ func exportCommand(currentEnv Env, args []string, config *Config) (err error) {
 		target = args[1]
 	}
 
+	force := len(args) > 2 && args[2] == "--force"
 	shell := DetectShell(target)
 	if shell == nil {
 		return fmt.Errorf("unknown target shell '%s'", target)
@@ -72,6 +74,8 @@ func exportCommand(currentEnv Env, args []string, config *Config) (err error) {
 		logDebug("new RC, loading")
 	case loadedRC.times.Check() != nil:
 		logDebug("file changed, reloading")
+	case force:
+		logDebug("forced export, reloading")
 	case currentEnv[DIRENV_REQUIRED] != "":
 		// Force reload if required files were pending approval.
 		// The approval status might have changed even if file times haven't.
