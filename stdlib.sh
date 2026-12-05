@@ -1088,8 +1088,8 @@ layout_pipenv() {
   )
 
   if [[ -z $VIRTUAL_ENV || ! -d $VIRTUAL_ENV ]]; then
-    pipenv install --dev
-    VIRTUAL_ENV=$(pipenv --venv)
+    pipenv install --dev || return $?
+    VIRTUAL_ENV=$(pipenv --venv) || return $?
   fi
 
   PATH_add "$VIRTUAL_ENV/bin"
