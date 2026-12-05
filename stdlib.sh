@@ -245,7 +245,7 @@ dotenv() {
     return 1
   fi
   local __direnv_out
-  __direnv_out="$("$direnv" dotenv bash "$@")"
+  __direnv_out="$("$direnv" dotenv bash "$@")" || return $?
   eval "$__direnv_out"
 }
 
@@ -265,7 +265,7 @@ dotenv_if_exists() {
     return
   fi
   local __direnv_out
-  __direnv_out="$("$direnv" dotenv bash "$@")"
+  __direnv_out="$("$direnv" dotenv bash "$@")" || return $?
   eval "$__direnv_out"
 }
 
