@@ -29,7 +29,7 @@ func cmdFetchURL(_ Env, args []string, config *Config) (err error) {
 	}
 
 	var (
-		algo = sri.SHA256
+		algo          = sri.SHA256
 		url           string
 		integrityHash string
 	)
@@ -46,6 +46,7 @@ func cmdFetchURL(_ Env, args []string, config *Config) (err error) {
 		if err != nil {
 			return err
 		}
+		algo = hash.Algo()
 
 		// Shortcut if the cache already has the file
 		casFile := casPath(casDir, hash)
