@@ -355,6 +355,27 @@ EOF
   [[ "$UV_PROJECT_ENVIRONMENT" == "$workdir/.venv" ]]
 )
 
+test_name layout_ruby
+(
+  load_stdlib
+  direnv_layout_dir() { printf '%s\n' "$PWD/layout-fixture"; }
+  ruby() {
+    if [[ $# -eq 2 ]]; then
+      return 1
+    fi
+    return 19
+  }
+  export GEM_HOME=previous-gems BUNDLE_BIN=previous-bundle
+  path_before=$PATH
+  status=0
+  layout_ruby || status=$?
+  assert_eq "$status" 19
+  assert_eq "$GEM_HOME" previous-gems
+  assert_eq "$BUNDLE_BIN" previous-bundle
+  assert_eq "$PATH" "$path_before"
+)
+
+
 test_name global_lib_noglob
 (
   # Regression test for https://github.com/direnv/direnv/issues/1610
