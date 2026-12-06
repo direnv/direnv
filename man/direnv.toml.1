@@ -103,7 +103,7 @@ Specifying whitelist directives marks specific directory hierarchies or specific
 There are two types of whitelist directives supported:
 
 .SS \fBprefix\fR
-Accepts an array of strings. If any of the strings in this list are a prefix of an .envrc file's absolute path, that file will be implicitly allowed, regardless of contents or past usage of \fBdirenv allow\fR or \fBdirenv deny\fR\&.
+Accepts an array of directory paths. If an .envrc file's absolute path is inside any of these directories, that file will be implicitly allowed, regardless of contents or past usage of \fBdirenv allow\fR or \fBdirenv deny\fR\&. Paths are compared by whole directory names, so \fB/home/user/code/project-a\fR does not allow \fB/home/user/code/project-abc/.envrc\fR\&.
 
 .PP
 Example:
