@@ -824,9 +824,9 @@ layout_node() {
 #
 # Sets environment variables from `opam env`.
 layout_opam() {
-  export OPAMSWITCH=$PWD
   local result
-  result="$(opam env "$@")"
+  result="$(OPAMSWITCH=$PWD opam env "$@")" || return $?
+  export OPAMSWITCH=$PWD
   eval "$result"
 }
 
