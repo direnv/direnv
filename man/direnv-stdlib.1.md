@@ -383,7 +383,12 @@ it will source it after opening files in the directory.
 
 ### `watch_file <path> [<path> ...]`
 
-Adds each file to direnv's watch-list. If the file changes direnv will reload the environment on the next prompt.
+Adds each file to direnv's watch-list. If the file changes, direnv reloads the
+environment on the next prompt.
+
+Watch checks compare modification times in whole seconds, not file contents.
+A rewrite can go unnoticed if the file still has the same whole-second
+modification time as when it was last recorded.
 
 Example (.envrc):
 
@@ -393,7 +398,8 @@ Example (.envrc):
 
 Adds the directory to direnv's recursive watch-list. If any file within the
 directory or its subdirectories changes, direnv will reload the environment on
-the next prompt.
+the next prompt. The same whole-second modification-time check as in
+`watch_file` applies.
 
 Example (.envrc):
 
