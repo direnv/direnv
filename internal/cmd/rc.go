@@ -182,12 +182,23 @@ func (rc *RC) Allowed() AllowStatus {
 
 	// finally we check if any of our whitelist prefixes match
 	for _, prefix := range rc.config.WhitelistPrefix {
-		if strings.HasPrefix(path, prefix) {
+		if hasPathPrefix(path, prefix) {
 			return Allowed
 		}
 	}
 
 	return NotAllowed
+}
+
+// hasPathPrefix reports whether path is prefix itself or lies inside the
+// directory prefix. Unlike strings.HasPrefix, a prefix of "/foo/bar" does not
+// match "/foo/barbaz/.envrc".
+func hasPathPrefix(path, prefix string) bool {
+	if path == prefix {
+		return true
+	}
+	dir := strings.TrimRight(prefix, string(filepath.Separator))
+	return strings.HasPrefix(path, dir+string(filepath.Separator))
 }
 
 // Path returns the path to the RC file

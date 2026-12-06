@@ -90,7 +90,7 @@ There are two types of whitelist directives supported:
 
 ### `prefix`
 
-Accepts an array of strings. If any of the strings in this list are a prefix of an .envrc file's absolute path, that file will be implicitly allowed, regardless of contents or past usage of `direnv allow` or `direnv deny`.
+Accepts an array of directory paths. If an .envrc file's absolute path is inside any of these directories, that file will be implicitly allowed, regardless of contents or past usage of `direnv allow` or `direnv deny`. Paths are compared by whole directory names, so `/home/user/code/project-a` does not allow `/home/user/code/project-abc/.envrc`.
 
 Example:
 
