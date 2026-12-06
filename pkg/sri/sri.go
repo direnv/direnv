@@ -34,6 +34,11 @@ func (h *Hash) String() string {
 	return h.algo + "-" + b64Enc.EncodeToString(h.sum)
 }
 
+// Algo returns the hash algorithm.
+func (h *Hash) Algo() Algo {
+	return Algo(h.algo)
+}
+
 // Hex return a hex-encoded representation of the sum
 func (h *Hash) Hex() string {
 	return hex.EncodeToString(h.sum)
