@@ -1178,16 +1178,15 @@ layout_uv() {
 # directly instead of using the $(bundle exec) prefix.
 #
 layout_ruby() {
-  BUNDLE_BIN=$(direnv_layout_dir)/bin
-
   if ruby -e "exit Gem::VERSION > '2.2.0'" 2>/dev/null; then
     GEM_HOME=$(direnv_layout_dir)/ruby
   else
     local ruby_version
-    ruby_version=$(ruby -e"puts (defined?(RUBY_ENGINE) ? RUBY_ENGINE : 'ruby') + '-' + RUBY_VERSION")
+    ruby_version=$(ruby -e"puts (defined?(RUBY_ENGINE) ? RUBY_ENGINE : 'ruby') + '-' + RUBY_VERSION") || return $?
     GEM_HOME=$(direnv_layout_dir)/ruby-${ruby_version}
   fi
 
+  BUNDLE_BIN=$(direnv_layout_dir)/bin
   export BUNDLE_BIN
   export GEM_HOME
 
