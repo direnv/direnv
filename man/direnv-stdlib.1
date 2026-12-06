@@ -92,7 +92,6 @@ source_env_if_exists .envrc.private
 
 .SS \fBenv_vars_required <varname> [<varname> ...]\fR
 Logs error for every variable not present in the environment or having an empty value.
-.br
 Typically this is used in combination with source_env and source_env_if_exists.
 
 .PP
@@ -394,7 +393,13 @@ This variable is understood by the direnv/direnv.vim extension. When found,
 it will source it after opening files in the directory.
 
 .SS \fBwatch_file <path> [<path> ...]\fR
-Adds each file to direnv's watch-list. If the file changes direnv will reload the environment on the next prompt.
+Adds each file to direnv's watch-list. If the file changes, direnv reloads the
+environment on the next prompt.
+
+.PP
+Watch checks compare modification times in whole seconds, not file contents.
+A rewrite can go unnoticed if the file still has the same whole-second
+modification time as when it was last recorded.
 
 .PP
 Example (.envrc):
