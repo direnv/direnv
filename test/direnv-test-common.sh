@@ -278,6 +278,19 @@ test_start "failure"
   test_neq "${DIRENV_WATCHES:-}" ""
 test_stop
 
+echo "## Testing exec export message ##"
+exec_dir=$(mktemp -d)
+cd "$exec_dir"
+echo "export EXEC_TEST=1" >.envrc
+direnv allow
+test_eq "$(direnv exec . true 2>&1 >/dev/null | grep -c "export +EXEC_TEST")" "1"
+test_eq "$(direnv exec . sh -c 'echo "$EXEC_TEST"' 2>/dev/null)" "1"
+echo "hide_env_diff = true" >"${XDG_CONFIG_HOME}/direnv/direnv.toml"
+test_eq "$(direnv exec . true 2>&1 >/dev/null | grep -c "export ")" "0"
+rm -f "${XDG_CONFIG_HOME}/direnv/direnv.toml"
+cd /
+rm -rf "$exec_dir"
+
 echo "## Testing unloading message ##"
 unload_dir=$(mktemp -d)
 cd "$unload_dir"

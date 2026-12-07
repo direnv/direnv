@@ -56,6 +56,9 @@ func cmdExecAction(env Env, args []string, config *Config) (err error) {
 		if newEnv, err = config.EnvFromRC(toLoad, previousEnv); err != nil {
 			return
 		}
+		if out := diffStatus(previousEnv.Diff(newEnv)); out != "" && !config.HideEnvDiff {
+			logStatus(config, "export %s", out)
+		}
 	} else {
 		newEnv = previousEnv
 	}
