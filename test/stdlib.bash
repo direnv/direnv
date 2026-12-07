@@ -355,6 +355,30 @@ EOF
   [[ "$UV_PROJECT_ENVIRONMENT" == "$workdir/.venv" ]]
 )
 
+test_name on_git_branch_git_failure
+(
+  load_stdlib
+  watch_file() { :; }
+  git() {
+    case "$1" in
+      rev-parse) printf '%s\n' /fixture/.git ;;
+      branch)
+        if [[ $git_status != 0 ]]; then
+          return "$git_status"
+        fi
+        printf '%s\n' topic/example
+        ;;
+    esac
+  }
+
+  git_status=27
+  status=0
+  on_git_branch -r '.*' || status=$?
+  assert_eq "$status" 27
+  git_status=0
+  on_git_branch -r '^topic/'
+)
+
 test_name global_lib_noglob
 (
   # Regression test for https://github.com/direnv/direnv/issues/1610

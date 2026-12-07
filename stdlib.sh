@@ -1620,7 +1620,7 @@ on_git_branch() {
   fi
   watch_file "$git_dir/HEAD"
   local git_branch
-  git_branch=$(git branch --show-current)
+  git_branch=$(git branch --show-current) || return $?
   if [ "$1" = '-r' ]; then
     [[ "$git_branch" =~ $2 ]]
   else
