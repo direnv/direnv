@@ -228,6 +228,23 @@ test_name use_julia
   test_julia ""    "1.5"
 )
 
+test_name use_nodenv_missing_node
+(
+  load_stdlib
+
+  workdir=$(mktemp -d)
+  trap 'rm -rf "$workdir"' EXIT
+  cd "$workdir"
+  mkdir -p "$workdir/nodenv/versions/20.1.0"
+  nodenv() { printf '%s\n' "$workdir/nodenv"; }
+
+  before=$PATH
+  status=0
+  use_nodenv 20.1.0 || status=$?
+  assert_eq "$status" 1
+  assert_eq "$PATH" "$before"
+)
+
 test_name use_guix
 (
   load_stdlib
