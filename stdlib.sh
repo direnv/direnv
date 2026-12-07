@@ -1384,7 +1384,7 @@ use_nodenv() {
   nodenv_version="${node_versions_dir}/${node_version}"
   if [[ -e "$nodenv_version" ]]; then
     # Put the selected node version in the PATH
-    NODE_VERSIONS="${node_versions_dir}" NODE_VERSION_PREFIX="" use_node "${node_version}"
+    NODE_VERSIONS="${node_versions_dir}" NODE_VERSION_PREFIX="" use_node "${node_version}" || return $?
     # Add $PWD/node_modules/.bin to the PATH
     layout_node
   else
