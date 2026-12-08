@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/direnv/direnv/v2/pkg/sri"
 	"github.com/mattn/go-isatty"
@@ -80,7 +81,7 @@ func cmdFetchURL(_ Env, args []string, config *Config) (err error) {
 	// Get the URL
 	// G107: Potential HTTP request made with variable url
 	// #nosec
-	resp, err := http.Get(url)
+	resp, err := newFetchClient(fetchHeaderTimeout).Get(url)
 	if err != nil {
 		return err
 	}
@@ -150,6 +151,19 @@ Invoke fetchurl again with the hash as an argument to get the disk location:
 		_, err = fmt.Println(casFile)
 	}
 	return err
+}
+
+// fetchHeaderTimeout bounds how long fetchurl waits for the server to start
+// responding, so an unresponsive server can't hang the .envrc forever.
+const fetchHeaderTimeout = 30 * time.Second
+
+// newFetchClient returns an HTTP client that gives up when the response headers
+// don't arrive within headerTimeout. There is deliberately no overall timeout,
+// so large downloads can still take as long as they need.
+func newFetchClient(headerTimeout time.Duration) *http.Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.ResponseHeaderTimeout = headerTimeout
+	return &http.Client{Transport: transport}
 }
 
 func casDir(c *Config) string {
