@@ -230,6 +230,12 @@ test_name use_julia
 
 test_name use_nix
 (
+  # use_nix relies on Bash 4 associative arrays.
+  if (( BASH_VERSINFO[0] < 4 )); then
+    echo 'Skipping use_nix: requires Bash 4 or later'
+    exit 0
+  fi
+
   load_stdlib
   export DIRENV_WATCHES=
 
