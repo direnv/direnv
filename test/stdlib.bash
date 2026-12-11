@@ -228,6 +228,34 @@ test_name use_julia
   test_julia ""    "1.5"
 )
 
+test_name use_nix
+(
+  # use_nix relies on Bash 4 associative arrays.
+  if (( BASH_VERSINFO[0] < 4 )); then
+    echo 'Skipping use_nix: requires Bash 4 or later'
+    exit 0
+  fi
+
+  load_stdlib
+  export DIRENV_WATCHES=
+
+  # shellcheck disable=SC2329
+  nix-shell() { return 42; }
+  # shellcheck disable=SC2329
+  watch_file() { watched=$*; }
+
+  status=0
+  use nix || status=$?
+  assert_eq 42 "$status"
+  assert_eq "default.nix shell.nix" "$watched"
+
+  watched=
+  status=0
+  use nix -p hello || status=$?
+  assert_eq 42 "$status"
+  assert_eq "" "$watched"
+)
+
 test_name use_guix
 (
   load_stdlib

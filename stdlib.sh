@@ -1411,7 +1411,8 @@ use_nix() {
     ["TEMPDIR"]=${TEMPDIR:-__UNSET__}
     ["terminfo"]=${terminfo:-__UNSET__}
   )
-  direnv_load nix-shell --show-trace "$@" --run "$(join_args "$direnv" dump)"
+  local load_status=0
+  direnv_load nix-shell --show-trace "$@" --run "$(join_args "$direnv" dump)" || load_status=$?
   for key in "${!values_to_restore[@]}"; do
     local value=${values_to_restore[$key]}
     if [[ $value == __UNSET__ ]]; then
@@ -1422,8 +1423,9 @@ use_nix() {
   done
 
   if [[ $# == 0 ]]; then
-    watch_file default.nix shell.nix
+    watch_file default.nix shell.nix || return
   fi
+  return "$load_status"
 }
 
 # Usage: use_flake [<installable>]
