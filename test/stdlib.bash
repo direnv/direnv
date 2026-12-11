@@ -385,6 +385,44 @@ test_name global_lib_noglob
   fi
 )
 
+test_name use_flake
+(
+  load_stdlib
+
+  workdir=$(mktemp -d)
+  trap 'rm -rf "$workdir"' EXIT
+  cd "$workdir"
+
+  watch_file() { :; }
+  direnv_layout_dir() { printf '%s\n' "$workdir/layout"; }
+  nix() {
+    case "$*" in
+    *print-dev-env*)
+      if [[ $fail_nix == 1 ]]; then
+        return 37
+      fi
+      echo 'export DIRENV_FLAKE_TEST=loaded'
+      ;;
+    *wipe-history*) : > "$workdir/wipe-history" ;;
+    *) return 2 ;;
+    esac
+  }
+
+  # A previous successful run has already created the profile.
+  mkdir -p layout
+  touch layout/flake-profile
+  fail_nix=1
+  status=0
+  use_flake || status=$?
+  assert_eq "$status" 37
+  [[ ! -e wipe-history ]]
+
+  fail_nix=0
+  use_flake
+  assert_eq "$DIRENV_FLAKE_TEST" loaded
+  [[ -f wipe-history ]]
+)
+
 # test strict_env and unstrict_env
 ./strict_env_test.bash
 
