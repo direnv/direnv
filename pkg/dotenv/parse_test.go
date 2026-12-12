@@ -328,6 +328,41 @@ func TestEscapedDollar(t *testing.T) {
 	envShouldContain(t, env, "OPTION_H", "foo") // control: an unescaped variable still expands
 }
 
+func TestNestedVariableDefaults(t *testing.T) {
+	t.Setenv("EMPTY", "")
+	t.Setenv("FROM_ENV", "env")
+
+	env := dotenv.MustParse(`
+LOCAL=local
+LITERAL='${LOCAL}'
+SET=${LOCAL:-${EMPTY:-default}}
+FALLBACK=${EMPTY:-${EMPTY:-default}}
+MIXED="before/${EMPTY:-$LOCAL/${FROM_ENV}}/after"
+PRICE=${EMPTY:-$5.00}
+SPECIAL=${EMPTY:-${EMPTY:-$$/$5-$20/$!}}
+DEEP=${EMPTY:-${EMPTY:-${EMPTY:-{fallback}}}}/${LOCAL}
+SKIP=${LOCAL:-{ignored}/${EMPTY:-default}}
+ESCAPED=${EMPTY:-\$LOCAL}
+ESCAPED_BRACES=${EMPTY:-\${LOCAL}}
+INDIRECT=${EMPTY:-${LITERAL}}
+QUOTED='${EMPTY:-${LOCAL}}'
+INCOMPLETE=${EMPTY:-${LOCAL}}/${unfinished/\$LOCAL
+`)
+
+	envShouldContain(t, env, "SET", "local")
+	envShouldContain(t, env, "FALLBACK", "default")
+	envShouldContain(t, env, "MIXED", "before/local/env/after")
+	envShouldContain(t, env, "PRICE", "$5.00")
+	envShouldContain(t, env, "SPECIAL", "$$/$5-$20/$!")
+	envShouldContain(t, env, "DEEP", "{fallback}/local")
+	envShouldContain(t, env, "SKIP", "local")
+	envShouldContain(t, env, "ESCAPED", "$LOCAL")
+	envShouldContain(t, env, "ESCAPED_BRACES", "${LOCAL}")
+	envShouldContain(t, env, "INDIRECT", "${LOCAL}")
+	envShouldContain(t, env, "QUOTED", "${EMPTY:-${LOCAL}}")
+	envShouldContain(t, env, "INCOMPLETE", "local/unfinished/$LOCAL")
+}
+
 func TestVariableExpansionWithDefaults(t *testing.T) {
 	err := os.Setenv("FOO", "foo")
 	if err != nil {

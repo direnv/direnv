@@ -184,54 +184,98 @@ func expandNewLines(value string) string {
 }
 
 func expandEnv(value string, dotenv map[string]string) string {
-	expander := func(value string) string {
-		envKey, defaultValue, hasDefault := splitKeyAndDefault(value, ":-")
-		expanded, found := lookupDotenv(envKey, dotenv)
-
-		if found {
-			return expanded
+	lookup := func(key string) (string, bool) {
+		if v, ok := dotenv[key]; ok {
+			return v, true
 		}
-		return getFromEnvOrDefault(envKey, defaultValue, hasDefault)
+		v := os.Getenv(key)
+		return v, v != ""
 	}
 
-	// A backslash before a dollar sign escapes it, as in the canonical
-	// implementation. unescapeCharacters deliberately leaves `\$` alone for this
-	// step, and os.Expand knows nothing about escaping, so the escape has to be
-	// resolved here or the backslash is kept and the variable expands anyway.
+	// Preserve os.Expand's handling of simple references and incomplete input.
+	expander := func(name string) string {
+		key, fallback, _ := strings.Cut(name, ":-")
+		if v, ok := lookup(key); ok {
+			return v
+		}
+		return fallback
+	}
+
+	// os.Expand stops at the first closing brace. Pair braces once so that
+	// nested defaults can be scanned without re-reading or expanding values.
+	ends := matchingBraces(value)
 	var expanded strings.Builder
-	for {
-		i := strings.Index(value, `\$`)
-		if i < 0 {
-			break
+	var fallbackEnds []int
+	start := 0
+	for i := 0; i < len(value); i++ {
+		switch {
+		case len(fallbackEnds) > 0 && i == fallbackEnds[len(fallbackEnds)-1]:
+			expanded.WriteString(os.Expand(value[start:i], expander))
+			fallbackEnds = fallbackEnds[:len(fallbackEnds)-1]
+		case strings.HasPrefix(value[i:], `\$`):
+			expanded.WriteString(os.Expand(value[start:i], expander))
+			expanded.WriteByte('$')
+			i++
+		case len(fallbackEnds) > 0 && isShellParameter(value[i:]):
+			// Preserve literal defaults such as $5.00 and $$.
+			expanded.WriteString(os.Expand(value[start:i], expander))
+			expanded.WriteString(value[i : i+2])
+			i++
+		case strings.HasPrefix(value[i:], "$$"):
+			i++ // os.Expand treats $$ as a single reference.
+			continue
+		case ends != nil && strings.HasPrefix(value[i:], "${"):
+			end, ok := ends[i+1]
+			if !ok {
+				// Leave the incomplete suffix to os.Expand, except for escaped dollars.
+				ends = nil
+				continue
+			}
+			key, fallback, hasDefault := strings.Cut(value[i+2:end], ":-")
+			if !hasDefault {
+				i = end
+				continue
+			}
+			expanded.WriteString(os.Expand(value[start:i], expander))
+			if v, ok := lookup(key); ok {
+				expanded.WriteString(v)
+				i = end
+			} else {
+				fallbackEnds = append(fallbackEnds, end)
+				i = end - len(fallback) - 1
+			}
+		default:
+			continue
 		}
-		expanded.WriteString(os.Expand(value[:i], expander))
-		expanded.WriteString("$")
-		value = value[i+2:]
+		start = i + 1
 	}
-	expanded.WriteString(os.Expand(value, expander))
-
+	expanded.WriteString(os.Expand(value[start:], expander))
 	return expanded.String()
 }
 
-func splitKeyAndDefault(value string, sep string) (string, string, bool) {
-	var before, after, ok = strings.Cut(value, sep)
-
-	if !ok {
-		return value, "", false
-	}
-	return before, after, true
+// os.Expand treats these as special shell parameters, not named variables.
+func isShellParameter(s string) bool {
+	return len(s) >= 2 && s[0] == '$' && strings.IndexByte("*#$@!?-0123456789", s[1]) >= 0
 }
 
-func lookupDotenv(value string, dotenv map[string]string) (string, bool) {
-	retval, ok := dotenv[value]
-	return retval, ok
-}
-
-func getFromEnvOrDefault(envKey string, defaultValue string, hasDefault bool) string {
-	var envValue = os.Getenv(envKey)
-
-	if len(envValue) == 0 && hasDefault {
-		return defaultValue
+func matchingBraces(value string) map[int]int {
+	if !strings.Contains(value, ":-") || !strings.Contains(value, "${") {
+		return nil
 	}
-	return envValue
+
+	ends := make(map[int]int)
+	var opens []int
+	for i, c := range value {
+		switch c {
+		case '{':
+			opens = append(opens, i)
+		case '}':
+			if len(opens) > 0 {
+				open := opens[len(opens)-1]
+				opens = opens[:len(opens)-1]
+				ends[open] = i
+			}
+		}
+	}
+	return ends
 }
