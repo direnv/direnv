@@ -74,7 +74,7 @@ func watchListCommand(env Env, args []string) (err error) {
 	}
 
 	e := make(ShellExport)
-	e.Add(DIRENV_WATCHES, watches.Marshal())
+	e.Add(DIRENV_WATCHES, watches.marshalForEnv(env))
 
 	exportStr, err := shell.Export(e)
 	if err != nil {

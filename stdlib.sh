@@ -1639,7 +1639,16 @@ __main__() {
   # shellcheck disable=SC2329
   __dump_at_exit() {
     local ret=$?
-    "$direnv" dump json "" >&3
+    # A large watch value might no longer fit in the environment after
+    # sourcing .envrc. Take it out of the dump process's environment.
+    if [[ $(builtin declare -p DIRENV_WATCHES 2>/dev/null) =~ ^declare\ -[ilrtu]*x[ilrtu]*\ DIRENV_WATCHES= ]]; then
+      builtin printf '%s' "$DIRENV_WATCHES" | (
+        builtin export -n DIRENV_WATCHES
+        "$direnv" dump json "" --watches-stdin >&3
+      )
+    else
+      "$direnv" dump json "" >&3
+    fi
     trap - EXIT
     exit "$ret"
   }

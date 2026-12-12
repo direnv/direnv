@@ -46,14 +46,14 @@ func watchDirCommand(env Env, args []string) (err error) {
 		if err != nil {
 			return err
 		}
-		return watches.NewTime(path, info.ModTime().Unix(), true)
+		return watches.newTimeFromStat(path, info)
 	})
 	if err != nil {
 		return fmt.Errorf("failed to recursively watch dir '%s': %w", dir, err)
 	}
 
 	e := make(ShellExport)
-	e.Add(DIRENV_WATCHES, watches.Marshal())
+	e.Add(DIRENV_WATCHES, watches.marshalForEnv(env))
 
 	exportStr, err := shell.Export(e)
 	if err != nil {
