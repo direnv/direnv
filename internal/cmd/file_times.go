@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/direnv/direnv/v2/gzenv"
@@ -14,6 +15,8 @@ type FileTime struct {
 	Path    string `json:"path"`
 	Modtime int64  `json:"modtime"`
 	Exists  bool   `json:"exists"`
+	// A nil fraction denotes a whole-second watch (legacy or watch-list).
+	ModtimeNsec *int `json:"modtime_nsec,omitempty"`
 }
 
 // FileTimes represent a record of all the known files and times
@@ -29,29 +32,45 @@ func NewFileTimes() (times FileTimes) {
 }
 
 // Update gets the latest stats on the path and updates the record.
-func (times *FileTimes) Update(path string) (err error) {
-	var modtime int64
-	var exists bool
-
+func (times *FileTimes) Update(path string) error {
 	stat, err := getLatestStat(path)
 	if os.IsNotExist(err) {
-		exists = false
-	} else {
-		exists = true
-		if err != nil {
-			return
-		}
-		modtime = stat.ModTime().Unix()
+		return times.NewTime(path, 0, false)
 	}
-
-	err = times.NewTime(path, modtime, exists)
-
-	return
+	if err != nil {
+		return err
+	}
+	return times.newTimeFromStat(path, stat)
 }
 
-// NewTime add the file on path, with modtime and exists flag to the list of known
-// files.
-func (times *FileTimes) NewTime(path string, modtime int64, exists bool) (err error) {
+func (times *FileTimes) newTimeFromStat(path string, stat os.FileInfo) error {
+	modtime := stat.ModTime()
+	// Walk and paths through symlinks can describe a different object than
+	// Check sees at the stored path. Preserve the original seconds and add
+	// precision when both observations agree on those seconds.
+	// Windows can report junctions as irregular entries.
+	relativeParent := !filepath.IsAbs(path) && !filepath.IsLocal(path)
+	if relativeParent || path != filepath.Clean(path) || stat.Mode()&(os.ModeSymlink|os.ModeIrregular) != 0 {
+		canonicalPath, err := filepath.Abs(path)
+		if err != nil {
+			return err
+		}
+		checked, err := getLatestStat(canonicalPath)
+		if err != nil || checked.ModTime().Unix() != modtime.Unix() {
+			return times.NewTime(canonicalPath, modtime.Unix(), true)
+		}
+		path, modtime = canonicalPath, checked.ModTime()
+	}
+	nsec := modtime.Nanosecond()
+	return times.newTime(path, modtime.Unix(), &nsec, true)
+}
+
+// NewTime records a whole-second modification time and existence for path.
+func (times *FileTimes) NewTime(path string, modtime int64, exists bool) error {
+	return times.newTime(path, modtime, nil, exists)
+}
+
+func (times *FileTimes) newTime(path string, modtime int64, nsec *int, exists bool) (err error) {
 	var time *FileTime
 
 	path, err = filepath.Abs(path)
@@ -74,6 +93,7 @@ func (times *FileTimes) NewTime(path string, modtime int64, exists bool) (err er
 	}
 
 	time.Modtime = modtime
+	time.ModtimeNsec = nsec
 	time.Exists = exists
 
 	return
@@ -132,10 +152,18 @@ func (times *FileTime) Check() (err error) {
 	case !times.Exists:
 		logDebug("Check: %s: appeared", times.Path)
 		return checkFailed{fmt.Sprintf("File %q newly created", times.Path)}
-	case stat.ModTime().Unix() != times.Modtime:
-		logDebug("Check: %s: stale (stat: %v, lastcheck: %v)",
-			times.Path, stat.ModTime().Unix(), times.Modtime)
-		return checkFailed{fmt.Sprintf("File %q has changed", times.Path)}
+	default:
+		modtime := stat.ModTime()
+		recorded := time.Unix(times.Modtime, 0)
+		if times.ModtimeNsec == nil {
+			modtime = modtime.Truncate(time.Second)
+		} else {
+			recorded = time.Unix(times.Modtime, int64(*times.ModtimeNsec))
+		}
+		if !modtime.Equal(recorded) {
+			logDebug("Check: %s: stale (stat: %v, lastcheck: %v)", times.Path, modtime, recorded)
+			return checkFailed{fmt.Sprintf("File %q has changed", times.Path)}
+		}
 	}
 	logDebug("Check: %s: up to date", times.Path)
 	return nil
@@ -159,32 +187,60 @@ func (times *FileTimes) Marshal() string {
 	return gzenv.Marshal(*times.list)
 }
 
+func (times *FileTimes) marshalForEnv(env Env) string {
+	watches := times.Marshal()
+	if watchStateTooLarge(env, watches, env[DIRENV_DIFF]) {
+		if wholeSeconds, ok := times.marshalWholeSeconds(); ok {
+			return wholeSeconds
+		}
+	}
+	return watches
+}
+
+func (times *FileTimes) marshalWholeSeconds() (string, bool) {
+	var list []FileTime
+	for i, watch := range *times.list {
+		if watch.ModtimeNsec != nil {
+			if list == nil {
+				list = slices.Clone(*times.list)
+			}
+			list[i].ModtimeNsec = nil
+		}
+	}
+	if list == nil {
+		return "", false
+	}
+	return gzenv.Marshal(list), true
+}
+
 // Unmarshal loads the watches back from gzenv
 func (times *FileTimes) Unmarshal(from string) error {
-	return gzenv.Unmarshal(from, times.list)
+	// Decode into fresh records so omitted fields do not inherit old values.
+	var list []FileTime
+	if err := gzenv.Unmarshal(from, &list); err != nil {
+		return err
+	}
+	*times.list = list
+	return nil
 }
 
 func getLatestStat(path string) (os.FileInfo, error) {
-	var lstatModTime int64
-	var statModTime int64
-
 	// Check the examine-a-symlink case first:
 	lstat, err := os.Lstat(path)
 	if err != nil {
 		logDebug("getLatestStat,Lstat: %s: error: %v", path, err)
 		return nil, err
 	}
-	lstatModTime = lstat.ModTime().Unix()
-
+	lstatModTime := lstat.ModTime()
 	stat, err := os.Stat(path)
 	if err != nil {
 		logDebug("getLatestStat,Stat: %s: error: %v (Lstat time: %v)",
 			path, err, lstatModTime)
 		return nil, err
 	}
-	statModTime = stat.ModTime().Unix()
+	statModTime := stat.ModTime()
 
-	if lstatModTime > statModTime {
+	if lstatModTime.After(statModTime) {
 		logDebug("getLatestStat: %s: Lstat: %v, Stat: %v -> preferring Lstat",
 			path, lstatModTime, statModTime)
 		return lstat, nil

@@ -210,13 +210,35 @@ func (rc *RC) Load(previousEnv Env) (newEnv Env, err error) {
 	config := rc.config
 	wd := config.WorkDir
 	direnv := config.SelfPath
+	// The previous undo diff belongs to the parent shell. Carrying it into
+	// the new load can exhaust the child's environment budget on reload.
+	previousEnv = previousEnv.Copy()
+	delete(previousEnv, DIRENV_DIFF)
 	newEnv = previousEnv.Copy()
-	newEnv[DIRENV_WATCHES] = rc.times.Marshal()
+	newEnv[DIRENV_WATCHES] = rc.times.marshalForEnv(newEnv)
 	defer func() {
 		// Record directory changes even if load is disallowed or fails
 		newEnv[DIRENV_DIR] = "-" + filepath.Dir(rc.path)
 		newEnv[DIRENV_FILE] = rc.path
-		newEnv[DIRENV_DIFF] = previousEnv.Diff(newEnv).Serialize()
+		diff := previousEnv.Diff(newEnv).Serialize()
+		// Check both the environment used by direnv exec and the environment
+		// a shell gets after applying the export. Ignored values such as PS1
+		// can be dropped by Bash but remain in the calling shell.
+		tooLarge := watchStateTooLarge(newEnv, newEnv[DIRENV_WATCHES], diff)
+		if !tooLarge {
+			shellEnv := config.Env.Diff(newEnv).Patch(config.Env)
+			tooLarge = watchStateTooLarge(shellEnv, newEnv[DIRENV_WATCHES], diff)
+		}
+		if tooLarge {
+			watches := NewFileTimes()
+			if watches.Unmarshal(newEnv[DIRENV_WATCHES]) == nil {
+				if wholeSeconds, ok := watches.marshalWholeSeconds(); ok {
+					newEnv[DIRENV_WATCHES] = wholeSeconds
+					diff = previousEnv.Diff(newEnv).Serialize()
+				}
+			}
+		}
+		newEnv[DIRENV_DIFF] = diff
 	}()
 
 	// Abort if the file is not allowed

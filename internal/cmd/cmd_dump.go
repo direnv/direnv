@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"strconv"
 )
@@ -10,7 +11,7 @@ import (
 var CmdDump = &Cmd{
 	Name:    "dump",
 	Desc:    "Used to export the inner bash state at the end of execution",
-	Args:    []string{"[SHELL]", "[FILE]"},
+	Args:    []string{"[SHELL]", "[FILE]", "[--watches-stdin]"},
 	Private: true,
 	Action:  actionSimple(cmdDumpAction),
 }
@@ -44,6 +45,14 @@ func cmdDumpAction(env Env, args []string) (err error) {
 	shell := DetectShell(target)
 	if shell == nil {
 		return fmt.Errorf("unknown target shell '%s'", target)
+	}
+
+	if len(args) == 4 && target == "json" && filePath == "" && args[3] == "--watches-stdin" {
+		watches, err := io.ReadAll(os.Stdin)
+		if err != nil {
+			return err
+		}
+		env[DIRENV_WATCHES] = string(watches)
 	}
 
 	dumpStr, err := shell.Dump(env)
