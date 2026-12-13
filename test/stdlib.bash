@@ -40,6 +40,11 @@ test_name dotenv
   echo "export FOO=bar" > .env
   dotenv .env
   [[ $FOO = bar ]]
+
+  # A file that fails to parse should not succeed
+  printf 'BROKEN="unterminated\n' > .env.broken
+  dotenv .env.broken 2>/dev/null && return 1
+  true
 )
 
 test_name dotenv_if_exists
@@ -58,6 +63,11 @@ test_name dotenv_if_exists
   echo "export FOO=bar" > .env
   dotenv_if_exists .env
   [[ $FOO = bar ]]
+
+  # A file that fails to parse should not succeed
+  printf 'BROKEN="unterminated\n' > .env.broken
+  dotenv_if_exists .env.broken 2>/dev/null && return 1
+  true
 )
 
 test_name dotenv_fifo
