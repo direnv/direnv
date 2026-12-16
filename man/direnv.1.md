@@ -150,6 +150,22 @@ COMMANDS
 `direnv export SHELL`
 : Loads an .envrc or .env and prints the diff in terms of exports. Supported shells: bash, zsh, fish, tcsh, elvish, pwsh, murex, json, vim, gha (GitHub Actions), gzenv, systemd.
 
+`direnv export SHELL --session-cache DIR` (experimental, Linux)
+: Let a caller that starts many independent shells reuse the most recent
+  successful export for up to five minutes. Create an empty private directory
+  (mode 0700) outside the project. Pass its absolute path as DIR. Generate a
+  random 32-byte key once per session and pass its hex encoding as
+  `DIRENV_SESSION_KEY` only to this command. The key encrypts and authenticates
+  the entry and is removed from the environment passed to the RC. Remove DIR
+  and discard the key when the session ends. Expiry does not delete the file.
+
+  Use a separate directory and key for each trust boundary. A process with
+  access to the key can read or replace cached exports. Only use this option
+  with explicitly allowed files whose effects are limited to environment
+  changes. Cache hits skip side effects and cannot detect unwatched inputs
+  or time-dependent values. Declare dependencies with `watch_file` and use
+  `direnv reload` to force a fresh evaluation. Normal exports are unchanged.
+
 `direnv fetchurl <url> [<integrity-hash>]`
 : Fetches a given URL into direnv's CAS.
 

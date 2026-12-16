@@ -142,6 +142,7 @@ test-go-lint:
 	golangci-lint run
 
 test-bash:
+	bash ./test/session-cache.bash
 	bash ./test/direnv-test.bash
 
 # Needs elvish 0.12+

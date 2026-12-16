@@ -20,7 +20,7 @@ func TestUpdate(t *testing.T) {
 }
 
 func TestFTJsons(t *testing.T) {
-	ft := FileTime{"something.txt", time.Now().Unix(), true}
+	ft := FileTime{Path: "something.txt", Modtime: time.Now().Unix(), Exists: true}
 	marshalled, err := json.Marshal(ft)
 	if err != nil {
 		t.Error("FileTime failed to marshal:", err)

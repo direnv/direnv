@@ -14,6 +14,7 @@ type FileTime struct {
 	Path    string `json:"path"`
 	Modtime int64  `json:"modtime"`
 	Exists  bool   `json:"exists"`
+	Stamp   string `json:"stamp,omitempty"`
 }
 
 // FileTimes represent a record of all the known files and times
@@ -75,6 +76,11 @@ func (times *FileTimes) NewTime(path string, modtime int64, exists bool) (err er
 
 	time.Modtime = modtime
 	time.Exists = exists
+	// A cached export marks its initial watches. Propagate that precision to
+	// paths registered by child processes such as `direnv watch`.
+	if (*times.list)[0].Stamp != "" {
+		time.Stamp = sessionStamp(path)
+	}
 
 	return
 }
