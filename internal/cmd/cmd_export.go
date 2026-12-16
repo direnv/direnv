@@ -22,7 +22,7 @@ var CmdExport = &Cmd{
 	Name: "export",
 	Desc: `Loads an .envrc or .env and prints the diff in terms of exports.
   Supported SHELL values are: ` + supportedShellFormattedString(),
-	Args:    []string{"SHELL"},
+	Args:    []string{"SHELL", "[--session-cache DIR]"},
 	Private: false,
 	Action:  cmdWithWarnTimeout(actionWithConfig(exportCommand)),
 }
@@ -41,6 +41,16 @@ func exportCommand(currentEnv Env, args []string, config *Config) (err error) {
 
 	if len(args) > 1 {
 		target = args[1]
+	}
+
+	var cacheDir, cacheKey string
+	if len(args) > 2 && args[2] == "--session-cache" {
+		if len(args) != 4 || args[3] == "" {
+			return fmt.Errorf("--session-cache requires a directory")
+		}
+		cacheDir, cacheKey = args[3], currentEnv["DIRENV_SESSION_KEY"]
+		// Never forward the caller’s cache credential to the RC or include it in a diff.
+		delete(currentEnv, "DIRENV_SESSION_KEY")
 	}
 
 	shell := DetectShell(target)
@@ -96,7 +106,12 @@ func exportCommand(currentEnv Env, args []string, config *Config) (err error) {
 		newEnv = previousEnv.Copy()
 		newEnv.CleanContext()
 	} else {
-		newEnv, err = config.EnvFromRC(toLoad, previousEnv)
+		if cacheDir == "" {
+			newEnv, err = config.EnvFromRC(toLoad, previousEnv)
+		} else {
+			delete(previousEnv, "DIRENV_SESSION_KEY")
+			newEnv, err = exportWithSession(config, toLoad, previousEnv, cacheDir, cacheKey)
+		}
 		if err != nil {
 			logDebug("err: %v", err)
 			// If loading fails, fall through and deliver a diff anyway,
