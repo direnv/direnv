@@ -202,6 +202,29 @@ own extensions inside \fB$XDG_CONFIG_HOME/direnv/direnvrc\fR or
 .PP
 Hopefully this is enough to get you started.
 
+.SS Loading values from another file
+In a shell with the direnv hook enabled, direnv reloads an approved
+\fB\&.envrc\fR on the next prompt when it or a watched file changes.
+Changes to \fB\&.envrc\fR still require approval when direnv asks for it.
+
+.PP
+The \fBsource_env\fR and \fBdotenv\fR helpers watch the regular files they load.
+If your \fB\&.envrc\fR reads a file another way, register it with \fBwatch_file\fR
+to reload when it changes.
+\fBwatch_file\fR only registers the path. It does not read the file or
+export any variables. For example, this \fB\&.envrc\fR reads the first line
+of \fBproject-name.txt\fR and exports it:
+
+.EX
+watch_file project-name.txt
+read -r PROJECT_NAME < project-name.txt
+export PROJECT_NAME
+.EE
+
+.PP
+Use \fBdirenv reload\fR to request a reload manually. See direnv-stdlib(1)
+for details about the helpers.
+
 .SH ENVIRONMENT
 .TP
 \fBDIRENV_DISABLE\fR

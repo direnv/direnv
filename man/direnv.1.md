@@ -203,6 +203,28 @@ own extensions inside `$XDG_CONFIG_HOME/direnv/direnvrc` or
 
 Hopefully this is enough to get you started.
 
+### Loading values from another file
+
+In a shell with the direnv hook enabled, direnv reloads an approved
+`.envrc` on the next prompt when it or a watched file changes.
+Changes to `.envrc` still require approval when direnv asks for it.
+
+The `source_env` and `dotenv` helpers watch the regular files they load.
+If your `.envrc` reads a file another way, register it with `watch_file`
+to reload when it changes.
+`watch_file` only registers the path. It does not read the file or
+export any variables. For example, this `.envrc` reads the first line
+of `project-name.txt` and exports it:
+
+```sh
+watch_file project-name.txt
+read -r PROJECT_NAME < project-name.txt
+export PROJECT_NAME
+```
+
+Use `direnv reload` to request a reload manually. See direnv-stdlib(1)
+for details about the helpers.
+
 ENVIRONMENT
 -----------
 
