@@ -220,7 +220,8 @@ test_start "empty-var-unset"
 test_stop
 
 test_start "in-envrc"
-  direnv_eval
+  BASH_ENV="$PWD/bash-env" direnv_eval
+  test_eq "$AT_BASH_START" 1
   set +e
   ./test-in-envrc
   es=$?

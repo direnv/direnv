@@ -277,7 +277,8 @@ func (rc *RC) Load(previousEnv Env) (newEnv Env, err error) {
 	// #nosec
 	cmd := exec.CommandContext(ctx, config.BashPath, "-c", arg)
 	cmd.Dir = wd
-	cmd.Env = newEnv.ToGoEnv()
+	// Bash sources BASH_ENV before it evaluates the stdlib.
+	cmd.Env = append(newEnv.ToGoEnv(), "DIRENV_IN_ENVRC=1")
 	cmd.Stdin = stdin
 	// an *os.File is not copied through a pipe, so forked processes holding
 	// it open do not block Wait
