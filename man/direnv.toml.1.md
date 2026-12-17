@@ -70,6 +70,8 @@ Will be overwritten if the environment variable `DIRENV_WARN_TIMEOUT` is set to 
 Set to `true` to hide the diff of the environment variables when loading the
 `.envrc`. Defaults to `false`.
 
+> direnv >= 2.34.0 is required
+
 ### `log_format`
 
 Sets the log format for direnv outputs. Set to "-" to disable normal logging.
