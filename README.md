@@ -24,6 +24,14 @@ and parent directories. If the file exists (and is authorized), it is loaded
 into a **bash** sub-shell and all exported variables are then captured by
 direnv and then made available to the current shell.
 
+When direnv evaluates an `.envrc`, its working directory is the directory
+containing that file, even if your shell is in a subdirectory. Use `$PWD` in
+`.envrc` to export absolute paths that also work from subdirectories:
+
+```bash
+export PROJECT_CONFIG="$PWD/config/settings.toml"
+```
+
 It supports hooks for all the common shells like bash, zsh, tcsh and fish.
 This allows project-specific environment variables without cluttering the
 `~/.profile` file.
