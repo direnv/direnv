@@ -230,8 +230,8 @@ A semantic dispatch used to describe common project layouts.
 
 ### `layout go`
 
-Adds "$(direnv_layout_dir)/go" to the GOPATH environment variable.
-And also adds "$PWD/bin" to the PATH environment variable.
+Prepends `$(direnv_layout_dir)/go` to `GOPATH`. Sets `GOBIN` to
+`$(direnv_layout_dir)/go/bin` and prepends that directory to `PATH`.
 
 ### `layout julia`
 
