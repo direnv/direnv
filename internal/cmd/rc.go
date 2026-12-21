@@ -254,6 +254,9 @@ func (rc *RC) Load(previousEnv Env) (newEnv Env, err error) {
 		}
 	} else {
 		stdin = os.Stdin
+		// The RC file may prompt for input, so hand it a terminal that can
+		// actually be typed into. See prepareTTY.
+		defer prepareTTY(stdin)()
 	}
 
 	prelude := ""
