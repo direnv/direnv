@@ -46,7 +46,14 @@ If set to `true`, stdin is disabled (redirected to /dev/null) during the `.envrc
 
 > direnv >= 2.31.0 is required
 
-If set to `true`, also look for and load `.env` files on top of the `.envrc` files. If both `.envrc` and `.env` files exist, the `.envrc` will always be chosen first.
+Set `load_dotenv = true` under `[global]` in `direnv.toml` to include `.env`
+files in the automatic search. direnv starts in the current directory and works
+upward, stopping at the first directory with a `.envrc` or `.env` file. If that
+directory has both files, only `.envrc` is selected. A `.env` in a nearer
+directory is selected ahead of a `.envrc` in a parent directory.
+
+To load both files in one directory, add `dotenv` to `.envrc` to read `.env`
+explicitly. This does not require setting `load_dotenv`.
 
 ### `strict_env`
 
