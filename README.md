@@ -18,11 +18,13 @@ current directory.
 
 ## How it works
 
-Before each prompt, direnv checks for the existence of a `.envrc` file (and
-[optionally](man/direnv.toml.1.md#codeloaddotenvcode) a `.env` file) in the current
-and parent directories. If the file exists (and is authorized), it is loaded
-into a **bash** sub-shell and all exported variables are then captured by
-direnv and then made available to the current shell.
+Before each prompt, direnv searches the current directory and then its parents
+for a `.envrc` file. If [`load_dotenv`](man/direnv.toml.1.md#codeloaddotenvcode)
+is enabled, it also looks for `.env` files. The search stops at the first
+matching file, preferring `.envrc` over `.env` within the same directory.
+Once authorized, a `.envrc` runs in a **bash** sub-shell and direnv makes its
+exported variables available to the current shell. A selected `.env` is parsed
+as dotenv rather than run as a shell script.
 
 It supports hooks for all the common shells like bash, zsh, tcsh and fish.
 This allows project-specific environment variables without cluttering the
