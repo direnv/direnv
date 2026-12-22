@@ -158,6 +158,13 @@ test_name path_rm
   path_rm somevar '/home/foo/*'
 
   assert_eq "$somevar" /usr/local/bin:/usr/bin
+
+  path_rm somevar '/usr/*'
+  assert_eq "$somevar" ""
+
+  unset somevar
+  path_rm somevar '/home/foo/*'
+  assert_eq "$somevar" ""
 )
 
 test_name expand_path
