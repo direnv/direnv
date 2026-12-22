@@ -682,7 +682,7 @@ path_rm() {
   local path i discard var_name="$1"
   # split existing paths into an array
   declare -a path_array
-  IFS=: read -ra path_array <<<"${!1}"
+  IFS=: read -ra path_array <<<"${!1-}"
   shift
 
   patterns=("$@")
@@ -707,7 +707,7 @@ path_rm() {
   # join the result paths
   result=$(
     IFS=:
-    echo "${results[*]}"
+    echo "${results[*]-}"
   )
 
   # and finally export back the result to the original variable
