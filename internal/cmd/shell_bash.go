@@ -22,12 +22,16 @@ _direnv_hook() {
 };
 if [[ ${BLE_VERSION-} ]] && (( _ble_version >= 400 )); then
   blehook PRECMD!="_direnv_hook"
-elif [[ ";${PROMPT_COMMAND[*]:-};" != *";_direnv_hook;"* ]]; then
-  if [[ "$(declare -p PROMPT_COMMAND 2>&1)" == "declare -a"* ]]; then
-    PROMPT_COMMAND=(_direnv_hook "${PROMPT_COMMAND[@]}")
-  else
-    PROMPT_COMMAND="_direnv_hook${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
+elif [[ ${bash_preexec_imported:-} ]]; then
+  if [[ ! " ${precmd_functions[*]:-} " =~ " _direnv_hook " ]]; then
+    precmd_functions=(_direnv_hook "${precmd_functions[@]}")
   fi
+elif [[ "$(declare -p PROMPT_COMMAND 2>&1)" == "declare -a"* ]]; then
+  if [[ ! " ${PROMPT_COMMAND[*]:-} " =~ " _direnv_hook " ]]; then
+    PROMPT_COMMAND=(_direnv_hook "${PROMPT_COMMAND[@]}")
+  fi
+elif [[ ";${PROMPT_COMMAND//$'\n'/;};" != *";_direnv_hook;"* ]]; then
+  PROMPT_COMMAND="_direnv_hook${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
 fi
 `
 
