@@ -21,9 +21,9 @@ func cmdLog(_ Env, args []string, c *Config) (err error) {
 	message := args[2]
 	switch logType {
 	case "--status", "-status":
-		logStatus(c, message)
+		logStatus(c, "%s", message)
 	case "--error", "-error":
-		logError(c, message)
+		logError(c, "%s", message)
 	default:
 		return fmt.Errorf("invalid log-type '%s'", logType)
 	}

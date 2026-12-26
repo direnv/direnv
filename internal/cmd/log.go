@@ -23,26 +23,35 @@ func setupLogging(env Env) {
 	}
 }
 
+func formatLogMessage(msg string, a ...any) string {
+	if len(a) == 0 {
+		return msg
+	}
+	return fmt.Sprintf(msg, a...)
+}
+
 func logError(c *Config, msg string, a ...any) {
+	formatted := formatLogMessage(msg, a...)
 	if c.LogColor {
-		logMsg(errorColor+defaultLogFormat+clearColor, msg, a...)
+		logMsg(errorColor+defaultLogFormat+clearColor, formatted)
 	} else {
-		logMsg(defaultLogFormat, msg, a...)
+		logMsg(defaultLogFormat, formatted)
 	}
 }
 
 func logStatus(c *Config, msg string, a ...any) {
 	format := c.LogFormat
-	shouldLog := true
-	if c.LogFilter != nil {
-		shouldLog = c.LogFilter.MatchString(msg)
+	if format == "" {
+		return
 	}
-	if shouldLog && format != "" {
-		if c.LogColor {
-			logMsg(fmt.Sprintf("%s%s", clearColor, format), msg, a...)
-		} else {
-			logMsg(format, msg, a...)
-		}
+	formatted := formatLogMessage(msg, a...)
+	if c.LogFilter != nil && !c.LogFilter.MatchString(formatted) {
+		return
+	}
+	if c.LogColor {
+		logMsg(clearColor+format, formatted)
+	} else {
+		logMsg(format, formatted)
 	}
 }
 
@@ -56,12 +65,11 @@ func logDebug(msg string, a ...any) {
 	_ = log.Output(2, msg)
 }
 
-func logMsg(format, msg string, a ...any) {
+func logMsg(format, msg string) {
 	defer log.SetFlags(log.Flags())
 	defer log.SetPrefix(log.Prefix())
 	log.SetFlags(0)
 	log.SetPrefix("")
 
-	msg = fmt.Sprintf(format+"\n", msg)
-	log.Printf(msg, a...)
+	log.Print(fmt.Sprintf(format+"\n", msg))
 }
