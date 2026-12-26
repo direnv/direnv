@@ -211,7 +211,7 @@ func LoadConfig(env Env) (config *Config, err error) {
 		if err == nil {
 			config.WarnTimeout = timeout
 		} else {
-			logError(config, "invalid DIRENV_WARN_TIMEOUT: "+err.Error())
+			logError(config, "invalid DIRENV_WARN_TIMEOUT: %v", err)
 		}
 	}
 
