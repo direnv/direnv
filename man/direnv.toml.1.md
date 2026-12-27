@@ -73,6 +73,8 @@ Set to `true` to hide the diff of the environment variables when loading the
 ### `log_format`
 
 Sets the log format for direnv outputs. Set to "-" to disable normal logging.
+Will be overwritten if the environment variable `DIRENV_LOG_FORMAT` is set;
+set it to an empty string to disable normal logging.
 
 > direnv >= 2.36.0 is required
 

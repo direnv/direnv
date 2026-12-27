@@ -209,6 +209,17 @@ Set to \fB1\fR or \fBtrue\fR to stop direnv from changing the environment. diren
 does not revert the changes it already made. Unset it to let direnv continue.
 
 .TP
+\fBDIRENV_CONFIG\fR
+Overrides the configuration directory. Defaults to
+\fB$XDG_CONFIG_HOME/direnv\fR\&. The \fBdirenv.toml\fR configuration file is read
+from this directory. See direnv.toml(1).
+
+.TP
+\fBDIRENV_LOG_FORMAT\fR
+Overrides the \fBlog_format\fR setting from \fBdirenv.toml\fR\&. Set to an empty
+string to disable normal logging. See direnv.toml(1).
+
+.TP
 \fBXDG_CONFIG_HOME\fR
 Defaults to \fB$HOME/.config\fR\&.
 
