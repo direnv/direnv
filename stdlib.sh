@@ -1329,11 +1329,13 @@ use_node() {
 
   if [[ -z $version && -f .nvmrc ]]; then
     version=$(<.nvmrc)
+    version=${version%$'\r'}
     via=".nvmrc"
   fi
 
   if [[ -z $version && -f .node-version ]]; then
     version=$(<.node-version)
+    version=${version%$'\r'}
     via=".node-version"
   fi
 
