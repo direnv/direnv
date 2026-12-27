@@ -906,7 +906,7 @@ layout_python() {
   else
     local python_version ve
     # shellcheck disable=SC2046
-    read -r python_version ve <<<$($python <<EOF
+    read -r python_version ve <<<$("$python" <<EOF
 import platform as p
 try:
  import venv
@@ -935,12 +935,12 @@ EOF
     case $ve in
     "venv")
       if [[ ! -d $VIRTUAL_ENV ]]; then
-        $python -m venv "$@" "$VIRTUAL_ENV"
+        "$python" -m venv "$@" "$VIRTUAL_ENV"
       fi
       ;;
     "virtualenv")
       if [[ ! -d $VIRTUAL_ENV ]]; then
-        $python -m virtualenv "$@" "$VIRTUAL_ENV"
+        "$python" -m virtualenv "$@" "$VIRTUAL_ENV"
       fi
       ;;
     *)
