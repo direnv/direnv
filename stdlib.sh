@@ -1113,15 +1113,23 @@ layout_pyenv() {
   # layout_python prepends each python version to the PATH, so we add each
   # version in reverse order so that the first listed version ends up
   # first in the path
-  local i
+  local i loaded_env custom_env=${VIRTUAL_ENV:-}
   for ((i = $#; i > 0; i--)); do
     local python_version=${!i}
     local pyenv_python
     pyenv_python=$(pyenv root)/versions/${python_version}/bin/python
     if [[ -x "$pyenv_python" ]]; then
+      # layout_python sets VIRTUAL_ENV, so reset it or the next version reuses
+      # the same virtual environment
+      loaded_env=${VIRTUAL_ENV:-}
+      VIRTUAL_ENV=$custom_env
       if layout_python "$pyenv_python"; then
         # e.g. Given "use pyenv 3.6.9 2.7.16", PYENV_VERSION becomes "3.6.9:2.7.16"
         PYENV_VERSION=${python_version}${PYENV_VERSION:+:$PYENV_VERSION}
+      elif [[ -n $loaded_env ]]; then
+        VIRTUAL_ENV=$loaded_env
+      else
+        unset VIRTUAL_ENV
       fi
     else
       log_error "pyenv: version '$python_version' not installed"
