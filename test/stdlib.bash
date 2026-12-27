@@ -192,6 +192,38 @@ test_name semver_search
   assert_eq "$(semver_search "$versions" "" "")"              "1.6.0"
 )
 
+test_name use_node_crlf
+(
+  load_stdlib
+  workdir=$(mktemp -d)
+  trap 'rm -rf "$workdir"' EXIT
+  cd "$workdir"
+
+  NODE_VERSIONS=$workdir/versions
+  unset NODE_VERSION_PREFIX
+  export MANPATH=/usr/share/man
+  node_bin=$NODE_VERSIONS/node-v22.12.0/bin
+  mkdir -p "$node_bin"
+  printf '#!/bin/sh\necho v22.12.0\n' > "$node_bin/node"
+  chmod +x "$node_bin/node"
+
+  assert_node_loaded() (
+    use node
+    assert_eq "$(command -v node)" "$node_bin/node"
+  )
+
+  printf 'v22.12.0\r\n' > .nvmrc
+  assert_node_loaded
+
+  rm .nvmrc
+  printf '22.12.0\r\n' > .node-version
+  assert_node_loaded
+
+  # An empty .nvmrc still falls back to .node-version.
+  printf '\r\n' > .nvmrc
+  assert_node_loaded
+)
+
 test_name use_julia
 (
   load_stdlib
