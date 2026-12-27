@@ -210,6 +210,15 @@ ENVIRONMENT
 : Set to `1` or `true` to stop direnv from changing the environment. direnv
 does not revert the changes it already made. Unset it to let direnv continue.
 
+`DIRENV_CONFIG`
+: Overrides the configuration directory. Defaults to
+`$XDG_CONFIG_HOME/direnv`. The `direnv.toml` configuration file is read
+from this directory. See direnv.toml(1).
+
+`DIRENV_LOG_FORMAT`
+: Overrides the `log_format` setting from `direnv.toml`. Set to an empty
+string to disable normal logging. See direnv.toml(1).
+
 `XDG_CONFIG_HOME`
 : Defaults to `$HOME/.config`.
 
