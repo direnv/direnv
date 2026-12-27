@@ -323,6 +323,37 @@ test_name require_allowed_security
   [[ "${output#*'must not contain'}" != "$output" ]]
 )
 
+test_name layout_python_executable_with_spaces
+(
+  load_stdlib
+
+  workdir=$(mktemp -d)
+  trap 'rm -rf "$workdir"' EXIT
+  cd "$workdir"
+
+  cat >"custom python" <<'EOF'
+#!/usr/bin/env bash
+set -eu
+if [[ $# == 0 ]]; then
+  printf '3.12 %s\n' "$test_venv_module"
+else
+  [[ $# == 4 && $1 == -m && $2 == "$test_venv_module" && $3 == --without-pip ]]
+  mkdir -p "$4/bin"
+fi
+EOF
+  chmod +x "custom python"
+
+  for module in venv virtualenv; do
+    unset VIRTUAL_ENV
+    direnv_layout_dir="$workdir/$module"
+    export test_venv_module=$module
+    layout python "$workdir/custom python" --without-pip
+    assert_eq "$VIRTUAL_ENV" "$direnv_layout_dir/python-3.12"
+    [[ -d "$VIRTUAL_ENV/bin" ]]
+    assert_eq "${PATH%%:*}" "$VIRTUAL_ENV/bin"
+  done
+)
+
 test_name layout_uv
 (
   load_stdlib
