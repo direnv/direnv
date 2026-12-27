@@ -323,6 +323,52 @@ test_name require_allowed_security
   [[ "${output#*'must not contain'}" != "$output" ]]
 )
 
+test_name layout_pyenv
+(
+  load_stdlib
+  workdir=$(mktemp -d)
+  trap 'rm -rf "$workdir"' EXIT
+  cd "$workdir"
+
+  # shellcheck disable=SC2329
+  pyenv() { echo "$workdir/pyenv"; }
+
+  # Fake a pyenv version. layout_python fails without a venv module.
+  install_python() {
+    local version=$1 venv_module=${2:-}
+    local python=$workdir/pyenv/versions/$version/bin/python
+    mkdir -p "$(dirname "$python")"
+    echo "#!$(command -v bash)
+    if [[ \$1 == -m ]]; then mkdir -p \"\$3\"; else echo \"${version%.*} $venv_module\"; fi" > "$python"
+    chmod +x "$python"
+  }
+  install_python 3.11.14
+  install_python 3.12.12 venv
+  install_python 3.13.11 venv
+
+  # shellcheck disable=SC2031
+  load_pyenv() {
+    local old_path=$PATH
+    layout_pyenv "$@"
+    echo "${PATH%":$old_path"} $VIRTUAL_ENV $PYENV_VERSION"
+  }
+  unset -v VIRTUAL_ENV direnv_layout_dir
+  venvs=$PWD/.direnv/python
+
+  # each minor version has its own virtual environment and the first one wins
+  assert_eq "$(load_pyenv 3.12.12 3.13.11)" \
+    "$venvs-3.12/bin:$venvs-3.13/bin $venvs-3.12 3.12.12:3.13.11"
+
+  # a version that fails to load doesn't replace the loaded one
+  assert_eq "$(load_pyenv 3.11.14 3.13.11)" "$venvs-3.13/bin $venvs-3.13 3.13.11"
+  # shellcheck disable=SC2031
+  assert_eq "$(set +eu; layout_pyenv 3.11.14; echo "${VIRTUAL_ENV-unset}")" unset
+
+  # a custom path is used for every version
+  assert_eq "$(VIRTUAL_ENV=.venv load_pyenv 3.12.12 3.13.11)" \
+    "$PWD/.venv/bin:$PWD/.venv/bin $PWD/.venv 3.12.12:3.13.11"
+)
+
 test_name layout_uv
 (
   load_stdlib
