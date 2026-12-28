@@ -256,6 +256,32 @@ test_name use_guix
   done
 )
 
+test_name source_env_carriage_returns
+(
+  load_stdlib
+
+  workdir=$(mktemp -d)
+  trap 'rm -rf "$workdir"' EXIT
+  cd "$workdir"
+
+  mkdir "nested dir"
+  printf '# %08000d\nexport EXAMPLE=value\r\nexport OTHER=second\r\n' 0 > "nested dir/.envrc"
+  source_env "nested dir" 2>log
+  assert_eq "$EXAMPLE" $'value\r'
+  assert_eq "$OTHER" $'second\r'
+  assert_eq "$(grep -c 'carriage return' log)" 1
+  grep -q 'nested dir/.envrc.*carriage return' log
+
+  direnv check-cr "nested dir/.envrc" >out 2>log
+  [[ ! -s out ]]
+  assert_eq "$(grep -c 'carriage return' log)" 1
+
+  printf 'export EXAMPLE=clean\n' > clean
+  source_env clean 2>log
+  assert_eq "$EXAMPLE" clean
+  assert_eq "$(grep -c 'carriage return' log || true)" 0
+)
+
 test_name source_env_if_exists
 (
   load_stdlib

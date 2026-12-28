@@ -48,6 +48,7 @@ func init() {
 		CmdAllow,
 		CmdApplyDump,
 		CmdShowDump,
+		CmdCheckCR,
 		CmdCheckRequired,
 		CmdDeny,
 		CmdDotEnv,
