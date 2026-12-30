@@ -5,11 +5,16 @@ package xdg
 
 import (
 	"path/filepath"
+	"runtime"
 )
+
+func validXDGHome(path string) bool {
+	return path != "" && (runtime.GOOS != "linux" || filepath.IsAbs(path))
+}
 
 // DataDir returns the data folder for the application
 func DataDir(env map[string]string, programName string) string {
-	if env["XDG_DATA_HOME"] != "" {
+	if validXDGHome(env["XDG_DATA_HOME"]) {
 		return filepath.Join(env["XDG_DATA_HOME"], programName)
 	} else if env["HOME"] != "" {
 		return filepath.Join(env["HOME"], ".local", "share", programName)
@@ -23,7 +28,7 @@ func DataDir(env map[string]string, programName string) string {
 //
 // The XDG_CONFIG_DIRS case is not being handled
 func ConfigDir(env map[string]string, programName string) string {
-	if env["XDG_CONFIG_HOME"] != "" {
+	if validXDGHome(env["XDG_CONFIG_HOME"]) {
 		return filepath.Join(env["XDG_CONFIG_HOME"], programName)
 	} else if env["HOME"] != "" {
 		return filepath.Join(env["HOME"], ".config", programName)
@@ -35,7 +40,7 @@ func ConfigDir(env map[string]string, programName string) string {
 
 // CacheDir returns the cache directory for the application
 func CacheDir(env map[string]string, programName string) string {
-	if env["XDG_CACHE_HOME"] != "" {
+	if validXDGHome(env["XDG_CACHE_HOME"]) {
 		return filepath.Join(env["XDG_CACHE_HOME"], programName)
 	} else if env["HOME"] != "" {
 		return filepath.Join(env["HOME"], ".cache", programName)

@@ -47,7 +47,11 @@ const fishHook = `
 
         set -l added;
         for dir in (string split ':' -- $XDG_DATA_DIRS);
+            {{if .IsLinux -}}
+            string match -q -- '/*' "$dir"; or continue;
+            {{else -}}
             test -n "$dir"; or continue;
+            {{end -}}
             # same normalisation as fish's share/config.fish, so contains matches its own entries
             set -l completions_dir (string replace -r '([^/])/$' '$1' -- $dir)/fish/vendor_completions.d;
             if test -d "$completions_dir"; and not contains -- $completions_dir $desired;
