@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 	"os"
+	"runtime"
 	"text/template"
 )
 
@@ -10,6 +11,11 @@ import (
 type HookContext struct {
 	// SelfPath is the unescaped absolute path to direnv
 	SelfPath string
+}
+
+// IsLinux reports whether the hook is being generated on Linux.
+func (ctx HookContext) IsLinux() bool {
+	return runtime.GOOS == "linux"
 }
 
 // BashSelfPath is SelfPath escaped for bash and zsh

@@ -24,6 +24,26 @@ test_name() {
   echo "--- $*"
 }
 
+test_name direnv_config_dir
+(
+  unset DIRENV_CONFIG
+  XDG_CONFIG_HOME=relative
+  load_stdlib
+  if [[ $OSTYPE == linux* ]]; then
+    assert_eq "$direnv_config_dir" "$HOME/.config/direnv"
+  else
+    assert_eq "$direnv_config_dir" "relative/direnv"
+  fi
+
+  XDG_CONFIG_HOME=/custom
+  load_stdlib
+  assert_eq "$direnv_config_dir" "/custom/direnv"
+
+  DIRENV_CONFIG=override
+  load_stdlib
+  assert_eq "$direnv_config_dir" "override"
+)
+
 test_name dotenv
 (
   load_stdlib

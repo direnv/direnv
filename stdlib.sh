@@ -16,7 +16,13 @@ shopt -s extglob
 direnv="$(command -v direnv)"
 
 # Where direnv configuration should be stored
-direnv_config_dir="${DIRENV_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/direnv}"
+if [[ -n ${DIRENV_CONFIG:-} ]]; then
+  direnv_config_dir=$DIRENV_CONFIG
+elif [[ $OSTYPE == linux* && ${XDG_CONFIG_HOME:-} != /* ]]; then
+  direnv_config_dir="$HOME/.config/direnv"
+else
+  direnv_config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/direnv"
+fi
 
 # This variable can be used by programs to detect when they are running inside
 # of a .envrc evaluation context. It is ignored by the direnv diffing

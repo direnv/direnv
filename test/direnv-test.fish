@@ -264,6 +264,18 @@ begin
         exit 1
     end
 
+    if test (uname -s) = Linux
+        set -l saved_xdg $XDG_DATA_DIRS
+        set -gx XDG_DATA_DIRS "data:$PWD/data"
+        __direnv_update_fish_complete_path
+        set -gx XDG_DATA_DIRS $saved_xdg
+        if contains -- data/fish/vendor_completions.d $fish_complete_path
+            echo "FAILED: relative completion directory added"
+            exit 1
+        end
+        contains -- $completions_dir $fish_complete_path; or exit 1
+    end
+
     echo "Verify a second eval does not touch fish_complete_path"
     set -g __fcp_writes 0
     function __count_fcp_writes --on-variable fish_complete_path
