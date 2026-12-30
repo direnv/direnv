@@ -233,6 +233,22 @@ Bash code loaded before every \fB\&.envrc\fR\&. Good for third-party extensions.
 \fB$XDG_DATA_HOME/direnv/allow\fR
 Records which \fB\&.envrc\fR files have been \fBdirenv allow\fRed.
 
+.SH EXIT STATUS
+Direnv returns 0 on success and 1 for general errors. Editors and other
+integrations can distinguish two cases without parsing error messages:
+.TP
+2
+A command that requires an environment file could not find one.
+For example, \fBdirenv reload\fR fails in an empty project, while
+\fBdirenv export\fR can still succeed and unload a previous environment.
+
+.TP
+3
+The command failed because the environment file was blocked.
+
+.PP
+When \fBdirenv exec\fR starts a command, that command determines the exit status.
+
 .SH CONTRIBUTE
 Bug reports, contributions and forks are welcome.
 
