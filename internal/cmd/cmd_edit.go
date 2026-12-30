@@ -42,7 +42,7 @@ func cmdEditAction(env Env, args []string, config *Config) (err error) {
 		}
 	} else {
 		if foundRC == nil {
-			return fmt.Errorf(".envrc or .env not found. Use `direnv edit .` to create a new .envrc in the current directory")
+			return &statusError{fmt.Errorf(".envrc or .env not found. Use `direnv edit .` to create a new .envrc in the current directory"), exitMissingRC}
 		}
 		rcPath = foundRC.path
 	}

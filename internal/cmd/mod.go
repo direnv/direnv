@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"os"
 )
@@ -27,4 +28,26 @@ func Main(env Env, args []string, modBashPath string, modStdlib string, modVersi
 		fmt.Fprintf(os.Stderr, "%sdirenv: error %v%s\n", errorColor, err, clearColor)
 	}
 	return err
+}
+
+const (
+	exitMissingRC = 2
+	exitBlockedRC = 3
+)
+
+type statusError struct {
+	error
+	status int
+}
+
+// ExitStatus returns the process status for a command result.
+func ExitStatus(err error) int {
+	if err == nil {
+		return 0
+	}
+	var e *statusError
+	if errors.As(err, &e) {
+		return e.status
+	}
+	return 1
 }

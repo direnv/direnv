@@ -222,7 +222,7 @@ func (rc *RC) Load(previousEnv Env) (newEnv Env, err error) {
 	// Abort if the file is not allowed
 	switch rc.Allowed() {
 	case NotAllowed:
-		err = fmt.Errorf(notAllowed, rc.Path())
+		err = &statusError{fmt.Errorf(notAllowed, rc.Path()), exitBlockedRC}
 		return
 	case Allowed:
 	case Denied:

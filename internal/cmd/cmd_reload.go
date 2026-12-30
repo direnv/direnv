@@ -14,11 +14,11 @@ var CmdReload = &Cmd{
 			return err
 		}
 		if foundRC == nil {
-			return fmt.Errorf(".envrc not found")
+			return &statusError{fmt.Errorf(".envrc not found"), exitMissingRC}
 		}
 
 		if foundRC.Allowed() == Denied {
-			return fmt.Errorf(notAllowed, foundRC.Path())
+			return &statusError{fmt.Errorf(notAllowed, foundRC.Path()), exitBlockedRC}
 		}
 
 		return foundRC.Touch()

@@ -24,6 +24,6 @@ func main() {
 	)
 	err := cmd.Main(env, args, bashPath, stdlib, strings.TrimSpace(version))
 	if err != nil {
-		os.Exit(1)
+		os.Exit(cmd.ExitStatus(err))
 	}
 }

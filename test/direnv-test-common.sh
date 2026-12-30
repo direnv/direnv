@@ -84,6 +84,13 @@ test_neq() {
   fi
 }
 
+test_exit() {
+  local expected=$1 actual=0
+  shift
+  direnv "$@" >/dev/null 2>&1 || actual=$?
+  test_eq "$actual" "$expected"
+}
+
 ### RUN ###
 
 direnv allow || true
@@ -122,6 +129,12 @@ test_start rm isolated
 
   echo "Removing .envrc (should unload)"
   mv .envrc .envrc.old
+  test_exit 2 reload
+  test_exit 2 allow
+  test_exit 2 deny
+  test_exit 2 edit
+  test_exit 1 unknown-command
+  test_exit 0 export "$TARGET_SHELL"
   direnv_eval
   test_eq "$HELLO" ""
 test_stop
@@ -282,7 +295,9 @@ echo "## Testing unloading message ##"
 unload_dir=$(mktemp -d)
 cd "$unload_dir"
 echo "export UNLOAD_TEST=1" >.envrc
+test_exit 3 export "$TARGET_SHELL"
 direnv deny
+test_exit 3 reload
 direnv_eval
 cd /
 test_eq "$(direnv export "$TARGET_SHELL" 2>&1 >/dev/null | grep -c unloading)" "0"

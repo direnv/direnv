@@ -70,9 +70,9 @@ func cmdAllowAction(env Env, args []string, config *Config) (err error) {
 		return err
 	} else if rc == nil {
 		if config.LoadDotenv {
-			return fmt.Errorf(".envrc or .env file not found")
+			return &statusError{fmt.Errorf(".envrc or .env file not found"), exitMissingRC}
 		}
-		return fmt.Errorf(".envrc file not found")
+		return &statusError{fmt.Errorf(".envrc file not found"), exitMissingRC}
 	}
 
 	if err = rc.Allow(); err != nil {

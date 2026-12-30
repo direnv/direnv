@@ -231,6 +231,22 @@ FILES
 `$XDG_DATA_HOME/direnv/allow`
 : Records which `.envrc` files have been `direnv allow`ed.
 
+EXIT STATUS
+-----------
+
+Direnv returns 0 on success and 1 for general errors. Editors and other
+integrations can distinguish two cases without parsing error messages:
+
+2
+: A command that requires an environment file could not find one.
+  For example, `direnv reload` fails in an empty project, while
+  `direnv export` can still succeed and unload a previous environment.
+
+3
+: The command failed because the environment file was blocked.
+
+When `direnv exec` starts a command, that command determines the exit status.
+
 CONTRIBUTE
 ----------
 
