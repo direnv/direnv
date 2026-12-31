@@ -160,6 +160,36 @@ test_name path_rm
   assert_eq "$somevar" /usr/local/bin:/usr/bin
 )
 
+test_name path_rm_preserves_other_variables
+(
+  load_stdlib
+
+  export CUSTOM_PATH='/opt/old/lib:/opt/new/lib'
+  export result=project-result pattern=project-pattern
+  export patterns=project-patterns results=project-results
+  path_rm CUSTOM_PATH '/opt/old/*'
+  assert_eq "$CUSTOM_PATH" /opt/new/lib
+  assert_eq "$result" project-result
+  assert_eq "$pattern" project-pattern
+  assert_eq "$patterns" project-patterns
+  assert_eq "$results" project-results
+
+  readonly result
+  path_rm CUSTOM_PATH '/opt/none'
+  assert_eq "$CUSTOM_PATH" /opt/new/lib
+)
+
+test_name path_rm_target_names
+(
+  load_stdlib
+
+  for target in result pattern patterns results; do
+    export "$target=/opt/old/lib:/opt/new/lib"
+    path_rm "$target" '/opt/old/*'
+    assert_eq "$(printenv "$target")" /opt/new/lib
+  done
+)
+
 test_name expand_path
 (
   load_stdlib

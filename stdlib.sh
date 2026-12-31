@@ -680,38 +680,40 @@ PATH_rm() {
 # Works like PATH_rm except that it's for an arbitrary <varname>.
 path_rm() {
   local path i discard var_name="$1"
+  local -a _direnv_path_rm_patterns _direnv_path_rm_results
+  local _direnv_path_rm_pattern _direnv_path_rm_result
   # split existing paths into an array
   declare -a path_array
   IFS=: read -ra path_array <<<"${!1}"
   shift
 
-  patterns=("$@")
-  results=()
+  _direnv_path_rm_patterns=("$@")
+  _direnv_path_rm_results=()
 
   # iterate over path entries, discard entries that match any of the patterns
   # shellcheck disable=SC2068
   for path in ${path_array[@]+"${path_array[@]}"}; do
     discard=false
     # shellcheck disable=SC2068
-    for pattern in ${patterns[@]+"${patterns[@]}"}; do
-      if [[ "$path" == +($pattern) ]]; then
+    for _direnv_path_rm_pattern in ${_direnv_path_rm_patterns[@]+"${_direnv_path_rm_patterns[@]}"}; do
+      if [[ "$path" == +($_direnv_path_rm_pattern) ]]; then
         discard=true
         break
       fi
     done
     if ! $discard; then
-      results+=("$path")
+      _direnv_path_rm_results+=("$path")
     fi
   done
 
   # join the result paths
-  result=$(
+  _direnv_path_rm_result=$(
     IFS=:
-    echo "${results[*]}"
+    echo "${_direnv_path_rm_results[*]}"
   )
 
   # and finally export back the result to the original variable
-  export "$var_name=$result"
+  export "$var_name=$_direnv_path_rm_result"
 }
 
 # Usage: load_prefix <prefix_path>
