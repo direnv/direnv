@@ -155,6 +155,7 @@ confusing for users:
 The direnv documentation is also available in other languages:
 
 * [日本語 (Japanese)](https://gemmaro.github.io/direnv/)
+* [简体中文 (Chinese)](README.zh-CN.md)
 
 ## Contributing
 
